@@ -6,11 +6,11 @@
     "bugs": {
         "url": "https://github.com/hoodieshq/token-authority-handshake/issues"
     },
+    "license": "Apache-2.0",
     "repository": {
         "type": "git",
         "url": "git+https://github.com/hoodieshq/token-authority-handshake.git"
     },
-    "license": "Apache-2.0",
     "files": [
         "./dist/src",
         "./dist/types",
