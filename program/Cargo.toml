@@ -1,0 +1,46 @@
+[package]
+name = "authority-handshake-program"
+description = "Authority Handshake program"
+version = { workspace = true }
+authors = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+
+[lib]
+crate-type = ["cdylib"]
+
+[package.metadata.solana]
+program-id = "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+tools-version = "v1.56"
+
+[lints]
+workspace = true
+
+[dependencies]
+authority-handshake-interface = { workspace = true }
+pinocchio = { workspace = true, features = ["cpi"] }
+pinocchio-system = { workspace = true }
+wincode = { workspace = true }
+
+# Off-chain builds (host tests, clippy) derive the record PDA in software; the
+# on-chain build uses the syscall and stays free of curve25519-dalek.
+[target.'cfg(not(any(target_os = "solana", target_arch = "bpf")))'.dependencies]
+authority-handshake-interface = { workspace = true, features = ["curve25519"] }
+
+[dev-dependencies]
+mollusk-svm = { workspace = true, features = ["inner-instructions"] }
+mollusk-svm-bencher = { workspace = true }
+mollusk-svm-programs-token = { workspace = true }
+solana-account = { workspace = true }
+solana-address = { workspace = true, features = ["curve25519"] }
+solana-instruction = { workspace = true }
+solana-program-error = { workspace = true }
+solana-rent = { workspace = true }
+solana-sdk-ids = { workspace = true }
+solana-system-interface = { workspace = true }
+test-case = { workspace = true }
+
+[[bench]]
+name = "compute_units"
+harness = false
