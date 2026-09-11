@@ -1,3 +1,6 @@
+# Minimal CI for the skeleton stage. The full solana-program/actions reusable
+# workflow (no_std checks, Miri, spellcheck, benches, client generation) comes
+# back once the program has real instructions.
 name: Main
 
 on:
@@ -6,57 +9,53 @@ on:
   pull_request:
 
 env:
-  IDL_PACKAGES: "['workspace']"
-  JS_PACKAGES: "['clients-js']"
-  RUST_PACKAGES: "['clients-rust', 'interface', 'program']"
-  SBPF_PROGRAM_PACKAGES: "['program']"
-  NO_STD_CORE_PACKAGES: "['interface', 'program']"
-  NO_STD_ALLOC_PACKAGES: "[]"
+  RUST_TOOLCHAIN_NIGHTLY: nightly-2026-01-22
+  CARGO_BUILD_SBF_VERSION: 4.2.0
 
 jobs:
-  set_env:
-    name: Set variables to be used in strategy definitions in reusable workflow
+  rust:
+    name: Rust
     runs-on: ubuntu-latest
-    outputs:
-      IDL_PACKAGES: ${{ steps.compute.outputs.IDL_PACKAGES }}
-      JS_PACKAGES: ${{ steps.compute.outputs.JS_PACKAGES }}
-      SBPF_PROGRAM_PACKAGES: ${{ steps.compute.outputs.SBPF_PROGRAM_PACKAGES }}
-      RUST_PACKAGES: ${{ steps.compute.outputs.RUST_PACKAGES }}
-      RUST_TOOLCHAIN_NIGHTLY: ${{ steps.compute.outputs.RUST_TOOLCHAIN_NIGHTLY }}
-      SOLANA_CLI_VERSION: ${{ steps.compute.outputs.SOLANA_CLI_VERSION }}
-      NO_STD_CORE_PACKAGES: ${{ steps.compute.outputs.NO_STD_CORE_PACKAGES }}
-      NO_STD_ALLOC_PACKAGES: ${{ steps.compute.outputs.NO_STD_ALLOC_PACKAGES }}
     steps:
-      - name: Git Checkout
-        uses: actions/checkout@v7
+      - uses: actions/checkout@v4
 
-      - name: Compute variables
-        id: compute
-        shell: bash
-        run: |
-          {
-            echo "SBPF_PROGRAM_PACKAGES=$SBPF_PROGRAM_PACKAGES"
-            echo "RUST_PACKAGES=$RUST_PACKAGES"
-            echo "RUST_TOOLCHAIN_NIGHTLY=$(make rust-toolchain-nightly)"
-            echo "SOLANA_CLI_VERSION=$(make solana-cli-version)"
-            echo "NO_STD_CORE_PACKAGES=$NO_STD_CORE_PACKAGES"
-            echo "NO_STD_ALLOC_PACKAGES=$NO_STD_ALLOC_PACKAGES"
-            echo "IDL_PACKAGES=$IDL_PACKAGES"
-            echo "JS_PACKAGES=$JS_PACKAGES"
-          } >> "$GITHUB_OUTPUT"
+      - name: Install nightly toolchain
+        run: rustup toolchain install $RUST_TOOLCHAIN_NIGHTLY --profile minimal --component rustfmt,clippy
 
-  main:
-    needs: set_env
-    uses: solana-program/actions/.github/workflows/main.yml@main
-    with:
-      generate-clients: true
-      idl-packages: ${{ needs.set_env.outputs.IDL_PACKAGES }}
-      js-packages: ${{ needs.set_env.outputs.JS_PACKAGES }}
-      sbpf-program-packages: ${{ needs.set_env.outputs.SBPF_PROGRAM_PACKAGES }}
-      rust-packages: ${{ needs.set_env.outputs.RUST_PACKAGES }}
-      rustfmt-toolchain: ${{ needs.set_env.outputs.RUST_TOOLCHAIN_NIGHTLY }}
-      clippy-toolchain: ${{ needs.set_env.outputs.RUST_TOOLCHAIN_NIGHTLY }}
-      solana-cli-version: ${{ needs.set_env.outputs.SOLANA_CLI_VERSION }}
-      no-std-toolchain: ${{ needs.set_env.outputs.RUST_TOOLCHAIN_NIGHTLY }}
-      no-std-core-packages: ${{ needs.set_env.outputs.NO_STD_CORE_PACKAGES }}
-      no-std-alloc-packages: ${{ needs.set_env.outputs.NO_STD_ALLOC_PACKAGES }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-all-crates: true
+
+      - name: Install cargo-build-sbf
+        run: cargo install cargo-build-sbf --version $CARGO_BUILD_SBF_VERSION --locked
+
+      - name: Format
+        run: make format-check-interface format-check-program format-check-clients-rust
+
+      - name: Clippy
+        run: make clippy-interface clippy-program clippy-clients-rust
+
+      - name: Build program
+        run: make build-sbf-program
+
+      - name: Test
+        run: make test-interface test-program test-clients-rust
+
+  js:
+    name: JS
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: clients/js/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format
+      - run: pnpm lint
+      - run: pnpm test
