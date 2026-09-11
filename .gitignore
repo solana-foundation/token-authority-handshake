@@ -1,0 +1,13 @@
+debug
+target
+**/*.rs.bk
+*.pdb
+.idea
+.cargo
+*.log
+/.vscode/
+.DS_Store
+node_modules
+test-ledger
+dist
+keys/
