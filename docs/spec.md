@@ -1,4 +1,4 @@
-# Authority Handshake: Program Specification
+# Token Authority Handshake: Program Specification
 
 Development handoff document. Version 1, frozen on 2026-09-11.
 

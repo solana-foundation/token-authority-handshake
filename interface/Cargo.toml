@@ -1,6 +1,6 @@
 [package]
-name = "authority-handshake-interface"
-description = "Interface for the Authority Handshake program"
+name = "token-authority-handshake-interface"
+description = "Interface for the Token Authority Handshake program"
 version = { workspace = true }
 authors = { workspace = true }
 repository = { workspace = true }
@@ -27,7 +27,7 @@ solana-program-error = { workspace = true }
 wincode = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
-authority-handshake-interface = { path = ".", features = ["curve25519"] }
+token-authority-handshake-interface = { path = ".", features = ["curve25519"] }
 solana-address = { workspace = true, features = ["curve25519", "decode", "std"] }
 test-case = { workspace = true }
 wincode = { workspace = true, features = ["alloc"] }

@@ -1,4 +1,4 @@
-//! Authority Handshake program.
+//! Token Authority Handshake program.
 //!
 //! Turns a one-step `SetAuthority` into a handshake: the holder proposes,
 //! the receiver acknowledges, the holder executes. The program never holds

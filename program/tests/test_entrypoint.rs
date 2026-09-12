@@ -10,8 +10,8 @@ use {
 
 fn init_mollusk() -> Mollusk {
     let mut mollusk = Mollusk::new(
-        &authority_handshake_interface::id(),
-        "authority_handshake_program",
+        &token_authority_handshake_interface::id(),
+        "token_authority_handshake_program",
     );
     token::add_program(&mut mollusk);
     token2022::add_program(&mut mollusk);
@@ -22,7 +22,7 @@ fn init_mollusk() -> Mollusk {
 fn stub_rejects_every_instruction() {
     let mollusk = init_mollusk();
     let instruction =
-        Instruction::new_with_bytes(authority_handshake_interface::id(), &[0], vec![]);
+        Instruction::new_with_bytes(token_authority_handshake_interface::id(), &[0], vec![]);
     mollusk.process_and_validate_instruction(
         &instruction,
         &[],

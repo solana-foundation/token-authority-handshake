@@ -1,7 +1,7 @@
 {
     "name": "@hoodieshq/token-authority-handshake",
     "version": "0.1.0",
-    "description": "JavaScript client for the Authority Handshake program",
+    "description": "JavaScript client for the Token Authority Handshake program",
     "homepage": "https://github.com/hoodieshq/token-authority-handshake#readme",
     "bugs": {
         "url": "https://github.com/hoodieshq/token-authority-handshake/issues"

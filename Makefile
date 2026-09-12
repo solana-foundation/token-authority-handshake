@@ -70,9 +70,6 @@ build-doc-%:
 test-doc-%:
 	cargo $(nightly) test --doc --all-features --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
 
-test-%:
-	SBF_OUT_DIR=$(PWD)/target/deploy cargo $(nightly) test --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
-
 bench-%:
 	SBF_OUT_DIR=$(PWD)/target/deploy cargo $(nightly) bench --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
 
@@ -105,6 +102,9 @@ lint-js-%:
 test-js-%:
 	cd $(call make-path,$*) && pnpm install && pnpm build && pnpm test $(ARGS)
 
+test-%:
+	SBF_OUT_DIR=$(PWD)/target/deploy cargo $(nightly) test --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
+
 generate-clients: generate-idl-workspace
 	pnpm codama run js $(ARGS)
 	pnpm codama run rust $(ARGS)
@@ -123,8 +123,8 @@ generate-codama-idl-%:
 		$(ARGS)
 
 # Everything CI runs, in order, for a local pre-push check.
-check-all: format-check-interface format-check-client format-check-program \
-	clippy-interface clippy-client clippy-program \
-	build-sbf-program test-interface test-client test-program bench-program \
+check-all: format-check-interface format-check-clients-rust format-check-program \
+	clippy-interface clippy-clients-rust clippy-program \
+	build-sbf-program test-interface test-clients-rust test-program bench-program \
 	generate-clients test-js-clients-js
 	git diff --exit-code -- idl.json clients/js/src/generated program/benches/compute_units.md

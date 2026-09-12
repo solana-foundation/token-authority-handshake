@@ -1,4 +1,4 @@
-# Authority Handshake
+# Token Authority Handshake
 
 Turns Token-2022's one-step `SetAuthority` into a handshake: the current holder
 proposes an authority change on-chain, the receiver acknowledges it by proving
@@ -32,7 +32,7 @@ Program ID (development keypair): `Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X`
 ## Commands
 
 ```bash
-make build-sbf-program        # target/deploy/authority_handshake_program.so
+make build-sbf-program        # target/deploy/token_authority_handshake_program.so
 make test-interface test-program test-clients-rust
 make generate-clients         # interface -> idl.json -> clients/js and clients/rust
 make test-js-clients-js

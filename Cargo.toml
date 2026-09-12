@@ -4,7 +4,7 @@ members = ["clients/rust", "interface", "program"]
 
 [workspace.package]
 version = "0.1.0"
-authors = ["Hoodies <andrey.perepelitsa@hoodies.team>"]
+authors = ["Hoodies"]
 repository = "https://github.com/hoodieshq/token-authority-handshake"
 license = "Apache-2.0"
 edition = "2021"
@@ -29,8 +29,8 @@ solana-sdk-ids = "3.1.0"
 solana-system-interface = "3.2.0"
 test-case = "3.3.1"
 
-authority-handshake-client = { path = "clients/rust" }
-authority-handshake-interface = { path = "interface" }
+token-authority-handshake-client = { path = "clients/rust" }
+token-authority-handshake-interface = { path = "interface" }
 
 [workspace.lints.rust.unexpected_cfgs]
 level = "warn"

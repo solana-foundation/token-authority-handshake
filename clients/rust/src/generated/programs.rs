@@ -7,6 +7,6 @@
 
 use solana_address::{Address, address};
 
-/// `authority_handshake` program ID.
-pub const AUTHORITY_HANDSHAKE_ID: Address =
+/// `token_authority_handshake` program ID.
+pub const TOKEN_AUTHORITY_HANDSHAKE_ID: Address =
     address!("Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X");

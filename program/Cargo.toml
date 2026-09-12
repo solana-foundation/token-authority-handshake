@@ -1,6 +1,6 @@
 [package]
-name = "authority-handshake-program"
-description = "Authority Handshake program"
+name = "token-authority-handshake-program"
+description = "Token Authority Handshake program"
 version = { workspace = true }
 authors = { workspace = true }
 repository = { workspace = true }
@@ -18,7 +18,7 @@ tools-version = "v1.56"
 workspace = true
 
 [dependencies]
-authority-handshake-interface = { workspace = true }
+token-authority-handshake-interface = { workspace = true }
 pinocchio = { workspace = true, features = ["cpi"] }
 pinocchio-system = { workspace = true }
 wincode = { workspace = true }
@@ -26,7 +26,7 @@ wincode = { workspace = true }
 # Off-chain builds (host tests, clippy) derive the record PDA in software; the
 # on-chain build uses the syscall and stays free of curve25519-dalek.
 [target.'cfg(not(any(target_os = "solana", target_arch = "bpf")))'.dependencies]
-authority-handshake-interface = { workspace = true, features = ["curve25519"] }
+token-authority-handshake-interface = { workspace = true, features = ["curve25519"] }
 
 [dev-dependencies]
 mollusk-svm = { workspace = true, features = ["inner-instructions"] }

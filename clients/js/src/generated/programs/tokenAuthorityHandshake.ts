@@ -8,5 +8,5 @@
 
 import type { Address } from '@solana/kit';
 
-export const AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS =
+export const TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS =
     'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
