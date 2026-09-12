@@ -6,7 +6,213 @@
  * @see https://github.com/codama-idl/codama
  */
 
-import type { Address } from '@solana/kit';
+import {
+    assertIsInstructionWithAccounts,
+    containsBytes,
+    extendClient,
+    getU8Encoder,
+    SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT,
+    SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION,
+    SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE,
+    SolanaError,
+    type Address,
+    type ClientWithRpc,
+    type ClientWithTransactionPlanning,
+    type ClientWithTransactionSending,
+    type ExtendedClient,
+    type GetAccountInfoApi,
+    type GetMultipleAccountsApi,
+    type Instruction,
+    type InstructionWithData,
+    type ReadonlyUint8Array,
+} from '@solana/kit';
+import {
+    addSelfFetchFunctions,
+    addSelfPlanAndSendFunctions,
+    type SelfFetchFunctions,
+    type SelfPlanAndSendFunctions,
+} from '@solana/kit/program-client-core';
+import { getHandshakeCodec, type Handshake, type HandshakeArgs } from '../accounts';
+import {
+    getAcknowledgeInstruction,
+    getCancelInstruction,
+    getExecuteInstruction,
+    getExpireInstruction,
+    getProposeInstruction,
+    parseAcknowledgeInstruction,
+    parseCancelInstruction,
+    parseExecuteInstruction,
+    parseExpireInstruction,
+    parseProposeInstruction,
+    type AcknowledgeInput,
+    type CancelInput,
+    type ExecuteInput,
+    type ExpireInput,
+    type ParsedAcknowledgeInstruction,
+    type ParsedCancelInstruction,
+    type ParsedExecuteInstruction,
+    type ParsedExpireInstruction,
+    type ParsedProposeInstruction,
+    type ProposeInput,
+} from '../instructions';
+import { findHandshakePda } from '../pdas';
 
 export const TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS =
     'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
+
+export enum TokenAuthorityHandshakeAccount {
+    Handshake,
+}
+
+export function identifyTokenAuthorityHandshakeAccount(
+    account: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
+): TokenAuthorityHandshakeAccount {
+    const data = 'data' in account ? account.data : account;
+    if (containsBytes(data, getU8Encoder().encode(1), 0)) {
+        return TokenAuthorityHandshakeAccount.Handshake;
+    }
+    throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_ACCOUNT, {
+        accountData: data,
+        programName: 'tokenAuthorityHandshake',
+    });
+}
+
+export enum TokenAuthorityHandshakeInstruction {
+    Propose,
+    Acknowledge,
+    Execute,
+    Cancel,
+    Expire,
+}
+
+export function identifyTokenAuthorityHandshakeInstruction(
+    instruction: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
+): TokenAuthorityHandshakeInstruction {
+    const data = 'data' in instruction ? instruction.data : instruction;
+    if (containsBytes(data, getU8Encoder().encode(0), 0)) {
+        return TokenAuthorityHandshakeInstruction.Propose;
+    }
+    if (containsBytes(data, getU8Encoder().encode(1), 0)) {
+        return TokenAuthorityHandshakeInstruction.Acknowledge;
+    }
+    if (containsBytes(data, getU8Encoder().encode(2), 0)) {
+        return TokenAuthorityHandshakeInstruction.Execute;
+    }
+    if (containsBytes(data, getU8Encoder().encode(3), 0)) {
+        return TokenAuthorityHandshakeInstruction.Cancel;
+    }
+    if (containsBytes(data, getU8Encoder().encode(4), 0)) {
+        return TokenAuthorityHandshakeInstruction.Expire;
+    }
+    throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION, {
+        instructionData: data,
+        programName: 'tokenAuthorityHandshake',
+    });
+}
+
+export type ParsedTokenAuthorityHandshakeInstruction<
+    TProgram extends string = 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X',
+> =
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Propose } & ParsedProposeInstruction<TProgram>)
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Acknowledge } & ParsedAcknowledgeInstruction<TProgram>)
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Execute } & ParsedExecuteInstruction<TProgram>)
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Cancel } & ParsedCancelInstruction<TProgram>)
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Expire } & ParsedExpireInstruction<TProgram>);
+
+export function parseTokenAuthorityHandshakeInstruction<TProgram extends string>(
+    instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
+): ParsedTokenAuthorityHandshakeInstruction<TProgram> {
+    const instructionType = identifyTokenAuthorityHandshakeInstruction(instruction);
+    switch (instructionType) {
+        case TokenAuthorityHandshakeInstruction.Propose: {
+            assertIsInstructionWithAccounts(instruction);
+            return {
+                instructionType: TokenAuthorityHandshakeInstruction.Propose,
+                ...parseProposeInstruction(instruction),
+            };
+        }
+        case TokenAuthorityHandshakeInstruction.Acknowledge: {
+            assertIsInstructionWithAccounts(instruction);
+            return {
+                instructionType: TokenAuthorityHandshakeInstruction.Acknowledge,
+                ...parseAcknowledgeInstruction(instruction),
+            };
+        }
+        case TokenAuthorityHandshakeInstruction.Execute: {
+            assertIsInstructionWithAccounts(instruction);
+            return {
+                instructionType: TokenAuthorityHandshakeInstruction.Execute,
+                ...parseExecuteInstruction(instruction),
+            };
+        }
+        case TokenAuthorityHandshakeInstruction.Cancel: {
+            assertIsInstructionWithAccounts(instruction);
+            return {
+                instructionType: TokenAuthorityHandshakeInstruction.Cancel,
+                ...parseCancelInstruction(instruction),
+            };
+        }
+        case TokenAuthorityHandshakeInstruction.Expire: {
+            assertIsInstructionWithAccounts(instruction);
+            return {
+                instructionType: TokenAuthorityHandshakeInstruction.Expire,
+                ...parseExpireInstruction(instruction),
+            };
+        }
+        default:
+            throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE, {
+                instructionType: instructionType as string,
+                programName: 'tokenAuthorityHandshake',
+            });
+    }
+}
+
+export type TokenAuthorityHandshakePlugin = {
+    accounts: TokenAuthorityHandshakePluginAccounts;
+    instructions: TokenAuthorityHandshakePluginInstructions;
+    pdas: TokenAuthorityHandshakePluginPdas;
+    identifyAccount: typeof identifyTokenAuthorityHandshakeAccount;
+    identifyInstruction: typeof identifyTokenAuthorityHandshakeInstruction;
+    parseInstruction: typeof parseTokenAuthorityHandshakeInstruction;
+};
+
+export type TokenAuthorityHandshakePluginAccounts = {
+    handshake: ReturnType<typeof getHandshakeCodec> & SelfFetchFunctions<HandshakeArgs, Handshake>;
+};
+
+export type TokenAuthorityHandshakePluginInstructions = {
+    propose: (input: ProposeInput) => ReturnType<typeof getProposeInstruction> & SelfPlanAndSendFunctions;
+    acknowledge: (input: AcknowledgeInput) => ReturnType<typeof getAcknowledgeInstruction> & SelfPlanAndSendFunctions;
+    execute: (input: ExecuteInput) => ReturnType<typeof getExecuteInstruction> & SelfPlanAndSendFunctions;
+    cancel: (input: CancelInput) => ReturnType<typeof getCancelInstruction> & SelfPlanAndSendFunctions;
+    expire: (input: ExpireInput) => ReturnType<typeof getExpireInstruction> & SelfPlanAndSendFunctions;
+};
+
+export type TokenAuthorityHandshakePluginPdas = { handshake: typeof findHandshakePda };
+
+export type TokenAuthorityHandshakePluginRequirements = ClientWithRpc<GetAccountInfoApi & GetMultipleAccountsApi> &
+    ClientWithTransactionPlanning &
+    ClientWithTransactionSending;
+
+export function tokenAuthorityHandshakeProgram() {
+    return <T extends TokenAuthorityHandshakePluginRequirements>(
+        client: T,
+    ): ExtendedClient<T, { tokenAuthorityHandshake: TokenAuthorityHandshakePlugin }> => {
+        return extendClient(client, {
+            tokenAuthorityHandshake: <TokenAuthorityHandshakePlugin>{
+                accounts: { handshake: addSelfFetchFunctions(client, getHandshakeCodec()) },
+                instructions: {
+                    propose: input => addSelfPlanAndSendFunctions(client, getProposeInstruction(input)),
+                    acknowledge: input => addSelfPlanAndSendFunctions(client, getAcknowledgeInstruction(input)),
+                    execute: input => addSelfPlanAndSendFunctions(client, getExecuteInstruction(input)),
+                    cancel: input => addSelfPlanAndSendFunctions(client, getCancelInstruction(input)),
+                    expire: input => addSelfPlanAndSendFunctions(client, getExpireInstruction(input)),
+                },
+                pdas: { handshake: findHandshakePda },
+                identifyAccount: identifyTokenAuthorityHandshakeAccount,
+                identifyInstruction: identifyTokenAuthorityHandshakeInstruction,
+                parseInstruction: parseTokenAuthorityHandshakeInstruction,
+            },
+        });
+    };
+}

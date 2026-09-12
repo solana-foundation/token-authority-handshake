@@ -5,7 +5,7 @@ export default {
         idl: { from: '@codama/renderers-core#writeIdlVisitor', args: ['idl.json'] },
         rust: {
             from: '@codama/renderers-rust',
-            args: ['clients/rust', { crateFolder: 'clients/rust', formatCode: false }],
+            args: ['clients/rust', { crateFolder: 'clients/rust', formatCode: false, anchorTraits: false }],
         },
         js: {
             from: '@codama/renderers-js',
