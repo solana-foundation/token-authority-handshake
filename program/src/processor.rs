@@ -1,11 +1,34 @@
-use pinocchio::{AccountView, Address, ProgramResult, error::ProgramError};
+use {
+    crate::{
+        acknowledge::process_acknowledge, cancel::process_cancel, execute::process_execute,
+        expire::process_expire, propose::process_propose,
+    },
+    pinocchio::{AccountView, Address, ProgramResult},
+    token_authority_handshake_interface::instruction::HandshakeInstruction as Instruction,
+};
 
-/// Stub: no instruction is implemented yet.
-#[inline(always)]
 pub fn process_instruction(
-    _program_id: &Address,
-    _accounts: &mut [AccountView],
-    _instruction_data: &[u8],
+    program_id: &Address,
+    accounts: &mut [AccountView],
+    instruction_data: &[u8],
 ) -> ProgramResult {
-    Err(ProgramError::InvalidInstructionData)
+    match Instruction::unpack(instruction_data)? {
+        Instruction::Propose {
+            interface,
+            raw_type,
+            receiver,
+            not_before,
+            expires_at,
+        } => process_propose(
+            program_id, accounts, interface, raw_type, receiver, not_before, expires_at,
+        ),
+        Instruction::Acknowledge { created_slot } => {
+            process_acknowledge(program_id, accounts, created_slot)
+        }
+        Instruction::Execute { created_slot } => {
+            process_execute(program_id, accounts, created_slot)
+        }
+        Instruction::Cancel => process_cancel(program_id, accounts),
+        Instruction::Expire => process_expire(program_id, accounts),
+    }
 }

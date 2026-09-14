@@ -3646,6 +3646,7 @@ dependencies = [
  "solana-sdk-ids",
  "solana-system-interface",
  "test-case",
+ "token-authority-handshake-client",
  "token-authority-handshake-interface",
  "wincode",
 ]

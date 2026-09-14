@@ -5,6 +5,8 @@ PLATFORM_TOOLS_VERSION = v1.56
 SBPF_ARCH = v3
 CODAMA_CLI_VERSION = 0.13.2
 CODAMA_IDL_PACKAGES = interface
+TOKEN_2022_TEST_ELF = target/deploy/spl_token_2022-11.0.0.so
+TOKEN_2022_TEST_SHA256 = 9bbf90b30e06778ca0feca100b29f0eeb9be576ae024f6323cc207308f51a5d1
 
 nightly = +${RUST_TOOLCHAIN_NIGHTLY}
 
@@ -104,6 +106,24 @@ test-js-%:
 
 test-%:
 	SBF_OUT_DIR=$(PWD)/target/deploy cargo $(nightly) test --manifest-path $(call make-path,$*)/Cargo.toml $(ARGS)
+
+# Mollusk 0.15.1 bundles Token-2022 v10, which lacks cross-program multisig
+# support exercised by these tests. Pin the official v11 release.
+$(TOKEN_2022_TEST_ELF):
+	mkdir -p target/deploy
+	curl --fail --location --output $@.tmp https://github.com/solana-program/token-2022/releases/download/program%40v11.0.0/spl_token_2022-11.0.0.so
+	printf '%s  %s\n' '$(TOKEN_2022_TEST_SHA256)' '$@.tmp' | shasum -a 256 -c -
+	mv $@.tmp $@
+
+build-test-caller:
+	cargo build-sbf --manifest-path program/tests/fixtures/caller/Cargo.toml \
+		--sbf-out-dir $(PWD)/target/deploy --arch $(SBPF_ARCH) --tools-version $(PLATFORM_TOOLS_VERSION) -- --locked
+
+verify-test-token: $(TOKEN_2022_TEST_ELF)
+	printf '%s  %s\n' '$(TOKEN_2022_TEST_SHA256)' '$(TOKEN_2022_TEST_ELF)' | shasum -a 256 -c -
+
+.PHONY: build-test-caller verify-test-token
+test-program: build-sbf-program verify-test-token build-test-caller
 
 generate-clients: generate-idl-workspace
 	pnpm codama run js $(ARGS)

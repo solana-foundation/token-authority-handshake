@@ -39,4 +39,29 @@ make test-js-clients-js
 make check-all                # everything CI runs, then fails on a dirty tree
 ```
 
-Build the program before running tests: they load the ELF from `target/deploy`.
+`make test-program` builds the program and test-only PDA caller, then runs the
+program tests. It also downloads the official Token-2022 v11.0.0 ELF when missing
+and verifies its SHA-256 on every run. Test ELFs live in `target/deploy`.
+Run `make check-no-std-alloc-program` to check the program's `no_std`
+build; CPI account forwarding uses Pinocchio's allocator and slice-based CPI API.
+
+## Token program test fixtures
+
+We keep Mollusk at `0.15.1` and load the official
+[Token-2022 v11.0.0 ELF](https://github.com/solana-program/token-2022/releases/tag/program%40v11.0.0)
+separately. Mollusk's bundled Token-2022 binary matches v10.0.0, apart from trailing
+zero padding. It rejects a Token-2022 mint whose authority is a native multisig
+owned by legacy SPL Token, returning `MissingRequiredSignature` even when enough
+members sign. The same test passes with v11.0.0, which supports multisigs owned by
+either token program as required by our specification.
+
+As checked on 2026-09-14, `0.15.1` is the latest stable Mollusk release; the
+`0.15.0-agave-4.3.0-beta.0` prerelease and upstream `main` also bundle the same v10
+binary. Updating the Rust dependencies would therefore not resolve this mismatch.
+Loading the v11 ELF preserves our existing dependency set. Its version and SHA-256
+are pinned in the Makefile for reproducible tests; legacy SPL Token still uses
+Mollusk's bundled ELF.
+
+We can remove the separate download once a compatible Mollusk release bundles a
+Token-2022 binary that passes these cross-program multisig tests and the rest of
+the program suite.
