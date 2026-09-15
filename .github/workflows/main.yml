@@ -55,6 +55,14 @@ jobs:
       - name: Test
         run: make test-interface test-program test-clients-rust
 
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-test-programs
+          path: |
+            target/deploy/token_authority_handshake_program.so
+            target/deploy/spl_token_2022-11.0.0.so
+          if-no-files-found: error
+
   generation:
     name: Generated clients
     runs-on: ubuntu-latest
@@ -77,12 +85,17 @@ jobs:
 
   js:
     name: JS
+    needs: rust
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: clients/js
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-test-programs
+          path: target/deploy
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:

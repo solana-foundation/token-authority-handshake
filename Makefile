@@ -129,6 +129,7 @@ test-token-cache-config:
 
 .PHONY: build-test-caller verify-test-token test-token-cache-config
 test-program: build-sbf-program verify-test-token build-test-caller
+test-js-clients-js: build-sbf-program verify-test-token
 
 generate-clients: generate-idl-workspace
 	pnpm codama run js $(ARGS)

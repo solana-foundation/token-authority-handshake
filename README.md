@@ -65,3 +65,46 @@ Mollusk's bundled ELF.
 We can remove the separate download once a compatible Mollusk release bundles a
 Token-2022 binary that passes these cross-program multisig tests and the rest of
 the program suite.
+
+## TypeScript client
+
+The client exports the generated instruction builders, PDA derivation, account
+fetchers and program errors, plus three small helpers:
+
+- `getAuthorityTypeName(rawType)` names interface 0 (SetAuthority) types and falls
+  back to `AuthorityType N`. Integrations should warn when
+  `AUTHORITY_TYPE_NAMES[rawType]` is undefined; a known name does not imply support
+  by a particular mint or by the handshake.
+- `isHandshakeStale(record, currentAuthority)` compares the proposer with the
+  current holder of the record's exact interface/type. Read that holder from the
+  mint first, using `null` for a renounced authority. This does not check expiry.
+- `getAcknowledgeAndExecuteInstructions(input)` returns the two instructions in
+  execution order for an existing, unacknowledged transfer proposal.
+
+With `rpc`, the handshake address, and the holder/receiver Kit signers available:
+
+```ts
+import { fetchHandshake, getAcknowledgeAndExecuteInstructions } from '@hoodieshq/token-authority-handshake';
+
+const { data: record } = await fetchHandshake(rpc, handshake);
+const instructions = getAcknowledgeAndExecuteInstructions({
+    handshake,
+    mint: record.mint,
+    tokenProgram: record.tokenProgram,
+    rentPayer: record.rentPayer,
+    createdSlot: record.createdSlot,
+    currentAuthority: holder,
+    receiver,
+});
+// Include both instructions in one transaction, signed by both authorities and the fee payer.
+```
+
+For native multisigs, pass the authority address and its corresponding
+`currentAuthorityMultisigSigners` or `receiverMultisigSigners` list. Already
+acknowledged proposals use the generated `getExecuteInstruction` directly.
+
+Run `make test-js-clients-js` from the repository root to build the client and
+prepare the ELFs for its signed LiteSVM transaction tests. Inside `clients/js`,
+`pnpm test` reuses those artifacts. Tests cover separate and atomic transfers,
+rollback, invalid signatures, cross-program multisigs, cancellation, expiry and
+renouncement.
