@@ -27,6 +27,7 @@ solana-program-error = { workspace = true }
 wincode = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
+serde_json = "1.0"
 token-authority-handshake-interface = { path = ".", features = ["curve25519"] }
 solana-address = { workspace = true, features = ["curve25519", "decode", "std"] }
 test-case = { workspace = true }

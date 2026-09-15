@@ -1,3 +1,5 @@
+mod fixtures;
+
 use {
     core::mem::{align_of, offset_of, size_of},
     solana_address::Address,
@@ -9,10 +11,6 @@ use {
 };
 
 fn instruction_vectors() -> Vec<(HandshakeInstruction, Vec<u8>)> {
-    let mut transfer = vec![0, 2, 0, 1];
-    transfer.extend_from_slice(&[0x42; 32]);
-    transfer.extend_from_slice(&[0xff; 8]);
-    transfer.extend_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8]);
     vec![
         (
             HandshakeInstruction::Propose {
@@ -22,9 +20,7 @@ fn instruction_vectors() -> Vec<(HandshakeInstruction, Vec<u8>)> {
                 not_before: -1,
                 expires_at: 0x0807060504030201,
             },
-            vec![
-                0, 0, 255, 0, 255, 255, 255, 255, 255, 255, 255, 255, 1, 2, 3, 4, 5, 6, 7, 8,
-            ],
+            fixtures::bytes("propose_none"),
         ),
         (
             HandshakeInstruction::Propose {
@@ -34,22 +30,22 @@ fn instruction_vectors() -> Vec<(HandshakeInstruction, Vec<u8>)> {
                 not_before: -1,
                 expires_at: 0x0807060504030201,
             },
-            transfer,
+            fixtures::bytes("propose_some"),
         ),
         (
             HandshakeInstruction::Acknowledge {
                 created_slot: 0x0807060504030201,
             },
-            vec![1, 1, 2, 3, 4, 5, 6, 7, 8],
+            fixtures::bytes("acknowledge"),
         ),
         (
             HandshakeInstruction::Execute {
                 created_slot: 0x0807060504030201,
             },
-            vec![2, 1, 2, 3, 4, 5, 6, 7, 8],
+            fixtures::bytes("execute"),
         ),
-        (HandshakeInstruction::Cancel, vec![3]),
-        (HandshakeInstruction::Expire, vec![4]),
+        (HandshakeInstruction::Cancel, fixtures::bytes("cancel")),
+        (HandshakeInstruction::Expire, fixtures::bytes("expire")),
     ]
 }
 
@@ -139,13 +135,7 @@ fn handshake_layout_and_golden_bytes() {
         expires_at: 0x0807060504030201i64.to_le_bytes(),
         created_slot: 0x8877665544332211u64.to_le_bytes(),
     };
-    let mut golden = vec![1, 254, 0, 255, 0, 1, 0, 0];
-    for value in [0x11, 0x22, 0x33, 0x44, 0x55] {
-        golden.extend_from_slice(&[value; 32]);
-    }
-    golden.extend_from_slice(&[254, 255, 255, 255, 255, 255, 255, 255]);
-    golden.extend_from_slice(&[1, 2, 3, 4, 5, 6, 7, 8]);
-    golden.extend_from_slice(&[0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88]);
+    let mut golden = fixtures::bytes("handshake");
     assert_eq!(wincode::serialize(&record).unwrap(), golden);
     assert_eq!(Handshake::from_bytes(&golden).unwrap(), record);
     for len in 0..golden.len() {
@@ -216,4 +206,17 @@ fn stable_error_codes() {
     ] {
         assert_eq!(ProgramError::from(error), ProgramError::Custom(code));
     }
+}
+
+#[test]
+fn window_constants_match_shared_contract() {
+    let values = fixtures::values();
+    assert_eq!(
+        token_authority_handshake_interface::MAX_WINDOW,
+        values["max_window"].as_i64().unwrap()
+    );
+    assert_eq!(
+        token_authority_handshake_interface::MIN_COOLING,
+        values["min_cooling"].as_i64().unwrap()
+    );
 }

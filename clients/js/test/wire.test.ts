@@ -1,0 +1,77 @@
+import { readFileSync } from 'node:fs';
+
+import { createNoopSigner, getAddressDecoder } from '@solana/kit';
+import { expect, it } from 'vitest';
+
+import {
+    getAcknowledgeInstruction,
+    getCancelInstruction,
+    getExecuteInstruction,
+    getExpireInstruction,
+    getHandshakeDecoder,
+    getHandshakeEncoder,
+    getProposeInstruction,
+    MAX_WINDOW,
+    MIN_COOLING,
+} from '../src';
+
+// The interface and Rust client read these same frozen examples.
+const fixtures = JSON.parse(
+    readFileSync(new URL('../../../interface/tests/fixtures/wire.json', import.meta.url), 'utf8'),
+);
+const key = (byte: number) => getAddressDecoder().decode(new Uint8Array(32).fill(byte));
+const bytes = (name: string) => new Uint8Array(Buffer.from(fixtures[name], 'hex'));
+
+it('instruction builders match the interface golden bytes', () => {
+    // Account addresses are placeholders: this test checks instruction data only.
+    const account = key(1);
+    const accounts = {
+        currentAuthority: account,
+        payer: createNoopSigner(account),
+        mint: account,
+        handshake: account,
+        rentPayer: account,
+        tokenProgram: account,
+    };
+    const createdSlot = 0x0807060504030201n;
+    const propose = { ...accounts, notBefore: -1n, expiresAt: 0x0807060504030201n };
+    const vectors = [
+        ['propose_none', getProposeInstruction({ ...propose, interface: 0, rawType: 255, receiver: null })],
+        ['propose_some', getProposeInstruction({ ...propose, interface: 2, rawType: 0, receiver: key(0x42) })],
+        ['acknowledge', getAcknowledgeInstruction({ receiver: account, handshake: account, createdSlot })],
+        ['execute', getExecuteInstruction({ ...accounts, createdSlot })],
+        ['cancel', getCancelInstruction(accounts)],
+        ['expire', getExpireInstruction(accounts)],
+    ] as const;
+    for (const [name, instruction] of vectors) {
+        expect(new Uint8Array(instruction.data), name).toEqual(bytes(name));
+    }
+});
+
+it('the Handshake codec matches the interface golden bytes', () => {
+    const expected = {
+        discriminator: 1,
+        bump: 254,
+        interface: 0,
+        rawType: 255,
+        mode: 0,
+        acknowledged: 1,
+        padding: [0, 0],
+        mint: key(0x11),
+        tokenProgram: key(0x22),
+        proposer: key(0x33),
+        receiver: key(0x44),
+        rentPayer: key(0x55),
+        notBefore: -2n,
+        expiresAt: 0x0807060504030201n,
+        // Larger than i64::MAX and JavaScript's safe integer range.
+        createdSlot: 0x8877665544332211n,
+    };
+    expect(getHandshakeDecoder().decode(bytes('handshake'))).toEqual(expected);
+    expect(new Uint8Array(getHandshakeEncoder().encode(expected))).toEqual(bytes('handshake'));
+});
+
+it('window constants match the shared contract', () => {
+    expect(MAX_WINDOW).toBe(BigInt(fixtures.max_window));
+    expect(MIN_COOLING).toBe(BigInt(fixtures.min_cooling));
+});

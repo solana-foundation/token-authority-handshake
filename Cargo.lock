@@ -3607,12 +3607,13 @@ dependencies = [
  "borsh",
  "num-derive",
  "num-traits",
+ "serde_json",
  "solana-account-info",
  "solana-address 2.6.1",
  "solana-cpi",
  "solana-instruction",
  "solana-program-error",
- "thiserror 1.0.69",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -3620,6 +3621,7 @@ name = "token-authority-handshake-interface"
 version = "0.1.0"
 dependencies = [
  "codama-macros",
+ "serde_json",
  "solana-address 2.6.1",
  "solana-program-error",
  "test-case",
