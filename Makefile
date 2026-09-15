@@ -123,8 +123,8 @@ generate-codama-idl-%:
 		$(ARGS)
 
 # Everything CI runs, in order, for a local pre-push check.
-check-all: format-check-interface format-check-clients-rust format-check-program \
+check-all: audit format-check-interface format-check-clients-rust format-check-program \
 	clippy-interface clippy-clients-rust clippy-program \
 	build-sbf-program test-interface test-clients-rust test-program bench-program \
 	generate-clients test-js-clients-js
-	git diff --exit-code -- idl.json clients/js/src/generated program/benches/compute_units.md
+	git diff --exit-code -- idl.json clients/js/src/generated clients/rust/src/generated program/benches/compute_units.md

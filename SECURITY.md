@@ -18,6 +18,6 @@ provide such details in the advisory.
 ## Scope
 
 Only the on-chain program in [`program`](./program) is in scope. The
-`interface`, `client` and `clients/js` packages are supporting code; issues in
+`interface`, `clients/rust` and `clients/js` packages are supporting code; issues in
 them are still welcome but are not treated as security advisories unless they
 lead to an on-chain impact.
