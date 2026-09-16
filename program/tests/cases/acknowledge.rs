@@ -46,6 +46,24 @@ fn multisig_receiver_requires_members_even_when_account_signs(
 }
 
 #[test_matrix([TOKEN, TOKEN_2022])]
+fn multisig_rejects_unsigned_member_when_threshold_is_met(multisig_owner: Address) {
+    let s = Scenario::new(TOKEN);
+    let members = [Address::new_unique(), Address::new_unique()];
+    s.store(s.receiver, multisig(multisig_owner, 1, &members));
+    s.propose();
+    let mut ix = s.acknowledge_ix();
+    ix.accounts[0].is_signer = false;
+    ix.accounts.extend([
+        AccountMeta::new_readonly(members[0], true),
+        AccountMeta::new_readonly(members[1], false),
+    ]);
+    s.run(&ix, Err(ProgramError::MissingRequiredSignature));
+    // Member 0 alone satisfies the threshold; the extra unsigned member fails.
+    ix.accounts.pop();
+    s.run(&ix, Ok(()));
+}
+
+#[test_matrix([TOKEN, TOKEN_2022])]
 fn multisig_structure_and_duplicate_member_positions(mint_program: Address) {
     let member = Address::new_unique();
     // Multisig starts with three bytes: [required signatures (m), members (n),

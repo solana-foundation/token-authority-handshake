@@ -3645,6 +3645,7 @@ dependencies = [
  "solana-rent",
  "solana-sdk-ids",
  "solana-system-interface",
+ "spl-token-interface",
  "test-case",
  "token-authority-handshake-client",
  "token-authority-handshake-interface",

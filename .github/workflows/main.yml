@@ -42,6 +42,16 @@ jobs:
       - name: Build program
         run: make build-sbf-program
 
+      - name: Token-2022 cache configuration
+        id: token-cache
+        run: make --no-print-directory test-token-cache-config >> "$GITHUB_OUTPUT"
+
+      - name: Cache Token-2022 test program
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.token-cache.outputs.path }}
+          key: ${{ steps.token-cache.outputs.key }}
+
       - name: Test
         run: make test-interface test-program test-clients-rust
 

@@ -98,6 +98,10 @@ fn readonly_mutation_is_rejected_and_rolled_back(mint_program: Address) {
         ix.accounts[3].is_writable = false;
         s.assert_rejected(&ix);
     }
+    let mut execute = s.execute_ix();
+    assert_eq!(execute.accounts[1].pubkey, s.mint);
+    execute.accounts[1].is_writable = false;
+    s.assert_rejected(&execute);
 }
 
 #[test_matrix([TOKEN, TOKEN_2022])]

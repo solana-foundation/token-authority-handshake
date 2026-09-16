@@ -122,7 +122,12 @@ build-test-caller:
 verify-test-token: $(TOKEN_2022_TEST_ELF)
 	printf '%s  %s\n' '$(TOKEN_2022_TEST_SHA256)' '$(TOKEN_2022_TEST_ELF)' | shasum -a 256 -c -
 
-.PHONY: build-test-caller verify-test-token
+# Keep the CI cache path and version/checksum key tied to the fixture pin above.
+test-token-cache-config:
+	@echo 'path=$(TOKEN_2022_TEST_ELF)'
+	@echo 'key=$(notdir $(TOKEN_2022_TEST_ELF))-$(TOKEN_2022_TEST_SHA256)'
+
+.PHONY: build-test-caller verify-test-token test-token-cache-config
 test-program: build-sbf-program verify-test-token build-test-caller
 
 generate-clients: generate-idl-workspace

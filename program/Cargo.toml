@@ -40,6 +40,7 @@ solana-program-error = { workspace = true }
 solana-rent = { workspace = true }
 solana-sdk-ids = { workspace = true }
 solana-system-interface = { workspace = true }
+spl-token-interface = "=2.0.0"
 test-case = { workspace = true }
 
 [[bench]]

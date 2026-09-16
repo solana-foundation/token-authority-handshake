@@ -3,6 +3,8 @@ use {
     solana_address::Address,
     solana_program_error::ProgramError,
     solana_rent::Rent,
+    solana_system_interface::error::SystemError,
+    spl_token_interface::error::TokenError,
     test_case::test_matrix,
     token_authority_handshake_interface::{
         MAX_WINDOW, MIN_COOLING,
@@ -20,17 +22,47 @@ fn prefunded_record_and_failed_holder_proof(mint_program: Address) {
         s.store(s.record, wallet(funding));
         let before = s.account(s.payer).lamports;
         let mut bad = s.propose_ix();
-        bad.accounts[0].pubkey = s.receiver;
-        s.run(&bad, Err(ProgramError::Custom(4)));
+        let impostor = Address::new_unique();
+        s.store(impostor, wallet(1_000_000));
+        bad.accounts[0].pubkey = impostor;
+        let result = s.run(&bad, Err(TokenError::OwnerMismatch.into()));
+        // The failure must come from the holder-proof CPI, not a local guard.
+        let cpi = &result.inner_instructions.last().unwrap().instruction;
+        assert_eq!(
+            result.message.as_ref().unwrap().account_keys()[usize::from(cpi.program_id_index)],
+            mint_program
+        );
         s.propose();
         assert_eq!(s.account(s.record).lamports, rent.max(funding));
         assert_eq!(
             s.account(s.payer).lamports,
             before.checked_sub(rent.saturating_sub(funding)).unwrap()
         );
-        s.run(&s.propose_ix(), Err(ProgramError::Custom(0)));
+        s.run(
+            &s.propose_ix(),
+            Err(SystemError::AccountAlreadyInUse.into()),
+        );
         s.run(&s.cancel_ix(), Ok(()));
         s.assert_closed(before.checked_add(funding).unwrap());
+    }
+}
+
+#[test]
+fn legacy_mint_rejects_token_2022_authority_types() {
+    // TransferFeeConfig, CloseMint and MetadataPointer are Token-2022-only types.
+    for raw_type in [4, 6, 12] {
+        let mut s = Scenario::new(TOKEN);
+        s.args.raw_type = raw_type;
+        s.record = find_handshake_pda(&s.mint, 0, raw_type).0;
+        s.store(s.record, wallet(0));
+        // run() also checks rollback of the record, payer funding and mint.
+        let result = s.run(&s.propose_ix(), Err(TokenError::InvalidInstruction.into()));
+        let cpi = &result.inner_instructions.last().unwrap().instruction;
+        assert_eq!(
+            result.message.as_ref().unwrap().account_keys()[usize::from(cpi.program_id_index)],
+            TOKEN
+        );
+        assert_eq!(&cpi.data[..2], &[6, raw_type]); // SetAuthority and the raw type.
     }
 }
 
