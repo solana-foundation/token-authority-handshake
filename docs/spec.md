@@ -1,6 +1,6 @@
 # Token Authority Handshake: Program Specification
 
-Development handoff document. Version 1, frozen on 2026-09-11.
+Development handoff document. Version 1, frozen on 2026-09-11. Receiver-side Decline is approved; its contract below is a review draft dated 2026-09-16.
 
 ## 1. Purpose
 
@@ -32,14 +32,14 @@ struct Handshake {
     acknowledged: u8,      // 0 / 1; Transfer only
     padding: [u8; 2],      // zero
     mint: Pubkey,
-    token_program: Pubkey, // mint.owner at Propose; lets Acknowledge classify a multisig receiver
+    token_program: Pubkey, // mint.owner at Propose; lets Acknowledge / Decline classify a multisig receiver
                            // without the mint account, and Execute / Cancel check the token program
     proposer: Pubkey,      // holder at Propose; must equal the holder at Execute
     receiver: Pubkey,      // Pubkey::default() for Renounce
     rent_payer: Pubkey,    // receives lamports on close
     not_before: i64,       // earliest Execute; 0 = none (Transfer only)
-    expires_at: i64,       // after this, only Expire
-    created_slot: u64,     // Clock::slot at Propose; binds Acknowledge and Execute to this proposal
+    expires_at: i64,       // last time for Acknowledge / Execute; cleanup remains possible
+    created_slot: u64,     // Clock::slot at Propose; binds Acknowledge / Execute / Decline to this proposal
 }
 ```
 
@@ -79,7 +79,7 @@ Residual risk, stated: Propose proves that the current holder signs for a given 
 | 1 | 0 (enforced) | `UpdateAuthority` from spl-token-metadata-interface (embedded TokenMetadata) |
 | 2 | 0 (enforced) | `UpdateGroupAuthority` from spl-token-group-interface (TokenGroup) |
 
-Interfaces 1 and 2: `UpdateAuthority` and `UpdateGroupAuthority` require a direct signer and do not support native multisig. A native multisig can never hold these authorities; if one were set, the authority would be stranded. Acknowledge therefore rejects a native multisig receiver for interfaces 1 and 2. The holder for these interfaces is by construction a direct signer (keypair or PDA via CPI). Interfaces 1 and 2 require `mint.owner == Token-2022`, checked by the program.
+Interfaces 1 and 2: `UpdateAuthority` and `UpdateGroupAuthority` require a direct signer and do not support native multisig. A native multisig can never hold these authorities; if one were set, the authority would be stranded. Acknowledge and Decline therefore reject a native multisig receiver for interfaces 1 and 2. The holder for these interfaces is by construction a direct signer (keypair or PDA via CPI). Interfaces 1 and 2 require `mint.owner == Token-2022`, checked by the program.
 
 Legacy SPL Token. Mints owned by the SPL Token program are supported through interface 0 with MintTokens and FreezeAccount; the `SetAuthority` layout is identical. Any other `raw_type` is rejected by the token program itself at Propose. The `token_program` account must equal `mint.owner`.
 
@@ -91,14 +91,14 @@ Out of scope: AccountOwner and CloseAccount (token-account level; rejected by th
 
 **Holder (Propose, Execute, Cancel).** The program never validates the holder itself. It issues an authority-update CPI in which the holder is the signer, and the token program's `validate_owner` performs the check by its own rules: keypair (`is_signer` and key equality), native multisig (m-of-n member signatures from `remaining`), PDA of another program (signer via CPI). At Propose and Cancel the CPI is a no-op update (current → current), which changes nothing but fails if the caller is not the current holder. At Execute the CPI is the real change. In every case the holder account and `remaining` are passed through unchanged, with their incoming signer and writable flags.
 
-**Receiver (Acknowledge).** The receiver holds nothing on the mint yet, so the token program cannot be used. The program checks control directly, mirroring `validate_owner`:
+**Receiver (Acknowledge, Decline).** The receiver holds nothing on the mint yet, so the token program cannot be used. The program checks control directly, mirroring `validate_owner`:
 
 - If `receiver.data_len() == Multisig::LEN` (355) and `receiver.owner` is SPL Token or Token-2022: the receiver is a native multisig. Parse `m`, `n`, `is_initialized`, `signers[..n]`; require `is_initialized` and `1 ≤ m ≤ n ≤ 11`. For every account in `remaining`, for every position in `signers[..n]` that is not yet matched and whose key equals the account: require the account to be a signer (a member present without `is_signer` is an error), mark the position matched, increment the count. Require count ≥ m. Each position is matched at most once; a key that appears in several positions counts once per position, exactly as in the token program. Reject a native multisig receiver for interfaces 1 and 2.
 - Otherwise: require `receiver.is_signer`. A keypair signs directly; a PDA signs via CPI from its program.
 
 This is the only holder-independent authorization the program performs; every check on the holder side is delegated to the token program.
 
-**Proposal binding.** Acknowledge and Execute carry `created_slot: u64` and require `created_slot == handshake.created_slot`. The record address is the same for every change of a given authority, so an authorization prepared for one proposal (for example a Squads vault transaction approved but not yet executed) would otherwise remain executable against a later proposal at the same address. Slot rather than timestamp: it cannot collide within one transaction and is not chosen by the proposer. Cancel does not carry `created_slot`: it moves nothing and returns rent to the recorded payer, so a stale Cancel is harmless, and a kill switch should not depend on reading `created_slot` first (the holder knows `rent_payer`, having paid for the record, or reads it from the record). Known limit: Propose → Cancel → Propose within one slot yields the same `created_slot`; this requires the holder's own (threshold) actions inside one slot and is accepted.
+**Proposal binding.** Acknowledge, Execute and Decline carry `created_slot: u64` and require `created_slot == handshake.created_slot`. The record address is the same for every change of a given authority, so an authorization prepared for one proposal (for example a Squads vault transaction approved but not yet executed) would otherwise remain executable against a later proposal at the same address. Slot rather than timestamp: it cannot collide within one transaction and is not chosen by the proposer. Cancel does not carry `created_slot`: it moves nothing and returns rent to the recorded payer, so a stale Cancel is harmless, and a kill switch should not depend on reading `created_slot` first (the holder knows `rent_payer`, having paid for the record, or reads it from the record). Decline carries `created_slot` so a delayed receiver refusal cannot close a later proposal to the same receiver. Known limit: Propose → close → Propose within one slot yields the same `created_slot`; both proposals require the holder's own (threshold) actions inside one slot and this limit is accepted.
 
 ## 6. Instructions
 
@@ -120,6 +120,16 @@ Accounts: `receiver` · `handshake` (writable) · remaining: receiver's multisig
 `mode == Transfer` · `created_slot` matches · `receiver.key == handshake.receiver` · `acknowledged == 0` · `now ≤ expires_at` · receiver proof per the authorization model → set `acknowledged = 1`.
 
 May be executed any time before expiry, independently of the holder, and may be placed in the same transaction as Execute when both parties are present.
+
+### Decline { created_slot }
+
+Accounts: `receiver` · `handshake` (writable) · `rent_payer` (writable) · remaining: receiver's multisig signers.
+
+`mode == Transfer` · `created_slot` matches · `receiver.key == handshake.receiver` · `rent_payer.key == handshake.rent_payer` · receiver proof per the authorization model → close the record, all lamports → `rent_payer`.
+
+The receiver may decline a pending or acknowledged transfer at any time before the record is closed, including before `not_before` or after `expires_at`. Renounce has no receiver and cannot be declined. No holder signature, mint account or token CPI is required; a changed authority or a closed mint does not prevent Decline.
+
+Decline does not change any mint authority. It closes the record rather than storing a declined flag; clients identify a decline from the successful instruction, not from account absence alone. Once closed, the holder may create a new proposal at the same PDA. An Execute that completes first leaves no record to decline; a Decline that completes first leaves no record to execute.
 
 ### Execute { created_slot }
 
@@ -150,9 +160,9 @@ Accounts: `handshake` (writable) · `rent_payer` (writable). No signer.
 
 On every close path the `rent_payer` account must match the one stored in the record; permissionless Expire does not choose where lamports go.
 
-Five instructions and one function that builds an authority-update CPI from `(interface, raw_type, current, new_authority)`. Propose and Acknowledge cannot share a transaction: the client does not know `created_slot` until the record exists. Acknowledge and Execute can.
+Six instructions and one function that builds an authority-update CPI from `(interface, raw_type, current, new_authority)`. Propose cannot share a transaction with Acknowledge or Decline: the client does not know `created_slot` until the record exists. Acknowledge and Execute can.
 
-Closed mint: if the mint is closed (CloseMint) while a record is open, Cancel cannot succeed (the no-op CPI has no mint to act on); the record is cleared by Expire after `expires_at`. Expire deliberately takes no mint account.
+Closed mint: if the mint is closed (CloseMint) while a record is open, Cancel cannot succeed (the no-op CPI has no mint to act on); the receiver can still clear a Transfer record with Decline, or anyone can use Expire after `expires_at`. Neither Decline nor Expire takes a mint account.
 
 Record validation on every instruction after Propose: the record must be owned by the program, be exactly 192 bytes and carry discriminator 1. Renounce clears the `COption` tag of the authority; whether the stale key bytes behind it are zeroed depends on the token program (Token-2022 zeroes them, the legacy Token program does not), and clients must not rely on them.
 
@@ -173,19 +183,19 @@ Compatibility contract: the items above are behavior of an upgradeable program t
 
 1. The program never holds an authority and never signs as one. Its only PDA signature is the creation of the `Handshake` account.
 2. Every authority change executed through the program is signed by the current holder, as enforced by the token program.
-3. A record can only be created by the actual current holder (proof at Propose). This holds at creation: after a raw `SetAuthority` the record stays open with `proposer ≠ current holder` until the new holder cancels it or it expires; clients must compare `proposer` with the mint's current holder and show such records as stale.
+3. A record can only be created by the actual current holder (proof at Propose). This holds at creation: after a raw `SetAuthority` the record stays open with `proposer ≠ current holder` until the new holder cancels it, the receiver declines the transfer, or it expires; clients must compare `proposer` with the mint's current holder and show such records as stale.
 4. A transfer executes only to a receiver that has proven control of the destination (Acknowledge). A mistyped receiver cannot be acknowledged by anyone who does not control it.
 5. One record per `(mint, interface, raw_type)`; a repeated Propose fails on account creation. For interfaces 1 and 2 this depends on `raw_type == 0` being enforced.
-6. Acknowledge and Execute are bound to a specific proposal via `created_slot`; an authorization prepared for an earlier proposal cannot act on a later one (same-slot re-creation excepted, section 5).
-7. Every record is resolvable without trusting anyone: the current holder via Cancel at any time; anyone via Expire after `expires_at`.
+6. Acknowledge, Execute and Decline are bound to a specific proposal via `created_slot`; an authorization prepared for an earlier proposal cannot act on a later one (same-slot re-creation excepted, section 5).
+7. Every record is resolvable without trusting anyone: the current holder via Cancel at any time; the proven receiver of a Transfer via Decline at any time before close, whether acknowledged or not; anyone via Expire after `expires_at`. Every close returns all record lamports to its stored `rent_payer`.
 8. The only irreversible path is Execute in Renounce mode, behind cooling and the holder's signature.
 9. The token program IDs are constants (Token-2022, SPL Token); a mint owned by any other program is rejected, and every CPI targets the mint's own program. Time comes only from the Clock sysvar.
-10. The program performs no holder-side authorization itself; the receiver proof at Acknowledge (direct signature or m-of-n of a native multisig) is the only signature check it implements, and every holder check is delegated to the token program.
+10. The program performs no holder-side authorization itself; the receiver proof at Acknowledge and Decline (direct signature or m-of-n of a native multisig) is the only signature check it implements, and every holder check is delegated to the token program.
 11. Enforcement is opt-in: the holder retains raw `SetAuthority`. The program guarantees the behavior of changes executed through it and the integrity of its records, not that the holder uses it.
 
 ## 9. Client
 
-A thin TypeScript client generated from the IDL: builders for the five instructions, record address derivation, `Handshake` account decoder, `raw_type` → name mapping with the `AuthorityType N` fallback, a helper that composes Acknowledge + Execute into one transaction, a stale check (record `proposer` against the mint's current holder of that type) and decoded program errors (appendix B). Nothing beyond that: integrations (Mosaic, Explorer, SDP) are built on top of the client separately, as separate workstreams.
+A thin TypeScript client generated from the IDL: builders for the six instructions, record address derivation, `Handshake` account decoder, `raw_type` → name mapping with the `AuthorityType N` fallback, a helper that composes Acknowledge + Execute into one transaction, a stale check (record `proposer` against the mint's current holder of that type) and decoded program errors (appendix B). Nothing beyond that: integrations (Mosaic, Explorer, SDP) are built on top of the client separately, as separate workstreams.
 
 ## 10. Stack and deployment
 
@@ -193,13 +203,14 @@ Pinocchio 0.11.2 `no_std`, an `interface` crate (wire types, `no_std`) and a `pr
 
 Deployment: devnet → audit → mainnet → burn upgrade authority.
 
+Decline follow-up scope: append the instruction to the interface and regenerate the IDL and clients, reuse the existing receiver-proof and record-close rules in the program, and add focused wire, authorization, lifecycle and rollback tests. Existing instruction tags, account layout and error codes remain unchanged. Implementation follows specification review in a separate PR.
+
 ## 11. Open questions
 
 Kept in sync with the proposal.
 
 1. Window constants. `MAX_WINDOW` (30 days) and `MIN_COOLING` (24 hours) are program constants. Two governance rounds on the holder side plus one on the receiver side fit in 30 days; if SF wants longer, change the constant before deploy.
 2. Program ID and audit. Whose program ID hosts the deployment and who runs the audit. Preference: a Solana Foundation program ID, immutable after audit.
-3. Receiver-side Decline. Once a proposal exists, the receiver has no way to withdraw; a receiver that cannot or will not accept leaves the record pending (or acknowledged) for up to 30 days. A sixth instruction Decline (receiver proof as in Acknowledge; closes the record, rent → payer) is cheap and gives clients a clean "declined" state. Include in v1, or decide against it explicitly.
 
 ## Appendix A. Instruction encoding
 
@@ -212,6 +223,7 @@ Instruction data is a one-byte tag followed by the fields in order; integers are
 | 2 | Execute | `created_slot: u64` | 9 |
 | 3 | Cancel | none | 1 |
 | 4 | Expire | none | 1 |
+| 5 | Decline | `created_slot: u64` | 9 |
 
 ## Appendix B. Error codes
 
@@ -227,17 +239,17 @@ Custom program errors use codes 6000–6019, returned as `ProgramError::Custom(c
 | 6005 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or transfer `not_before` in the past |
 | 6006 | `CoolingPeriodTooShort` | Propose: renounce with `not_before < now + MIN_COOLING` |
 | 6007 | `InvalidHandshakeAccount` | Propose: `handshake` is not the PDA; later: wrong size or discriminator, or `mint ≠ handshake.mint` |
-| 6008 | `ProposalMismatch` | Acknowledge, Execute: `created_slot` mismatch |
-| 6009 | `NotTransfer` | Acknowledge on a renounce |
+| 6008 | `ProposalMismatch` | Acknowledge, Execute, Decline: `created_slot` mismatch |
+| 6009 | `NotTransfer` | Acknowledge or Decline on a renounce |
 | 6010 | `AlreadyAcknowledged` | Acknowledge twice |
 | 6011 | `NotAcknowledged` | Execute a transfer that was not acknowledged |
 | 6012 | `Expired` | Acknowledge, Execute: `now > expires_at` |
 | 6013 | `NotExpired` | Expire: `now ≤ expires_at` |
 | 6014 | `TooEarly` | Execute: `now < not_before` |
 | 6015 | `ProposerMismatch` | Execute: `current_authority ≠ handshake.proposer` |
-| 6016 | `RentPayerMismatch` | Execute, Cancel, Expire: `rent_payer ≠ handshake.rent_payer` |
-| 6017 | `ReceiverMismatch` | Acknowledge: `receiver ≠ handshake.receiver` |
-| 6018 | `InvalidMultisig` | Acknowledge: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
+| 6016 | `RentPayerMismatch` | Execute, Cancel, Expire, Decline: `rent_payer ≠ handshake.rent_payer` |
+| 6017 | `ReceiverMismatch` | Acknowledge, Decline: `receiver ≠ handshake.receiver` |
+| 6018 | `InvalidMultisig` | Acknowledge, Decline: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
 | 6019 | `ProposalExists` | Propose: the handshake PDA already has nonempty account data |
 
-Standard errors: `MissingRequiredSignature` (payer at Propose; receiver or too few multisig members at Acknowledge), `IllegalOwner` (record not owned by the program), `NotEnoughAccountKeys`, `InvalidInstructionData`. Errors of the token program's authority-update CPI (for example `OwnerMismatch`) propagate unchanged.
+Standard errors: `MissingRequiredSignature` (payer at Propose; receiver or missing multisig member signatures at Acknowledge / Decline), `IllegalOwner` (record not owned by the program), `NotEnoughAccountKeys`, `InvalidInstructionData`. Errors of the token program's authority-update CPI (for example `OwnerMismatch`) propagate unchanged.
