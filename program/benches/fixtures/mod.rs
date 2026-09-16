@@ -200,6 +200,18 @@ impl Fixture {
         )
     }
 
+    pub fn decline(&self) -> Instruction {
+        Decline {
+            receiver: (RECEIVER, self.receiver_signers.is_empty()),
+            handshake: self.record,
+            rent_payer: PAYER,
+        }
+        .instruction_with_remaining_accounts(
+            DeclineInstructionArgs { created_slot: SLOT },
+            &self.receiver_signers,
+        )
+    }
+
     pub fn cancel(&self) -> Instruction {
         Cancel {
             current_authority: (HOLDER, self.holder_signers.is_empty()),

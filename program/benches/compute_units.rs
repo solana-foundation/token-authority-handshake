@@ -18,10 +18,11 @@ fn transfer(report: &mut String, name: &str, fixture: &mut Fixture) {
     fixture.prepare(&fixture.propose());
     measure(report, name, "Acknowledge", fixture, &fixture.acknowledge());
     fixture.prepare(&fixture.acknowledge());
-    // Measurements do not commit account changes: both close paths start from
+    // Measurements do not commit account changes: these close paths start from
     // the same acknowledged record, independently of one another.
     measure(report, name, "Execute", fixture, &fixture.execute());
     measure(report, name, "Cancel", fixture, &fixture.cancel());
+    measure(report, name, "Decline", fixture, &fixture.decline());
 }
 
 fn measure(

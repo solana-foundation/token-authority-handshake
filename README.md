@@ -53,7 +53,7 @@ and review its diff. `make check-bench-program` compares measurements without
 rewriting it; CI and `make check-all` reject changed values or scenarios. Both
 commands build the SBF program and verify the pinned Token-2022 ELF.
 
-Fixed fixtures cover the five instructions on both token programs, renounce,
+Fixed fixtures cover the six instructions on both token programs, renounce,
 prefunding, multisigs and metadata/group transfers. Each measurement includes
 CPIs but excludes setup; close paths use independent snapshots. These are
 representative instruction costs, not worst-case transaction budgets or

@@ -80,6 +80,15 @@ fn instruction_builders_match_interface_golden_bytes() {
             }
             .instruction(),
         ),
+        (
+            "decline",
+            Decline {
+                receiver: (account, true),
+                handshake: account,
+                rent_payer: account,
+            }
+            .instruction(DeclineInstructionArgs { created_slot }),
+        ),
     ];
     for (name, instruction) in vectors {
         assert_eq!(instruction.data, fixtures::bytes(name), "{name}");

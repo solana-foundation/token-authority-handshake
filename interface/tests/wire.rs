@@ -46,6 +46,12 @@ fn instruction_vectors() -> Vec<(HandshakeInstruction, Vec<u8>)> {
         ),
         (HandshakeInstruction::Cancel, fixtures::bytes("cancel")),
         (HandshakeInstruction::Expire, fixtures::bytes("expire")),
+        (
+            HandshakeInstruction::Decline {
+                created_slot: 0x0807060504030201,
+            },
+            fixtures::bytes("decline"),
+        ),
     ]
 }
 
@@ -72,7 +78,8 @@ fn reject_malformed_instruction_bytes() {
             Err(ProgramError::InvalidInstructionData)
         );
     }
-    for tag in 5..=255 {
+    // Tags 0..=5 are defined instructions (Decline is 5); all other u8 tags are unknown.
+    for tag in 6..=255 {
         assert_eq!(
             HandshakeInstruction::unpack(&[tag]),
             Err(ProgramError::InvalidInstructionData)

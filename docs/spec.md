@@ -1,6 +1,6 @@
 # Token Authority Handshake: Program Specification
 
-Development handoff document. Version 1, frozen on 2026-09-11. Receiver-side Decline is approved; its contract below is a review draft dated 2026-09-16.
+Last updated: 2026-09-16.
 
 ## 1. Purpose
 
@@ -202,8 +202,6 @@ A thin TypeScript client generated from the IDL: builders for the six instructio
 Pinocchio 0.11.2 `no_std`, an `interface` crate (wire types, `no_std`) and a `program` crate, Codama IDL generated from the interface crate, generated clients in `clients/js` (Kit) and `clients/rust`, Mollusk for program semantics, LiteSVM for transactional scenarios. Criteria: minimal binary and audit surface, generated clients.
 
 Deployment: devnet → audit → mainnet → burn upgrade authority.
-
-Decline follow-up scope: append the instruction to the interface and regenerate the IDL and clients, reuse the existing receiver-proof and record-close rules in the program, and add focused wire, authorization, lifecycle and rollback tests. Existing instruction tags, account layout and error codes remain unchanged. Implementation follows specification review in a separate PR.
 
 ## 11. Open questions
 

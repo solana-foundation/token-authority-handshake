@@ -178,6 +178,15 @@ impl Scenario {
         .instruction(ExecuteInstructionArgs { created_slot: SLOT })
     }
 
+    pub fn decline_ix(&self) -> Instruction {
+        Decline {
+            receiver: (self.receiver, true),
+            handshake: self.record,
+            rent_payer: self.payer,
+        }
+        .instruction(DeclineInstructionArgs { created_slot: SLOT })
+    }
+
     pub fn cancel_ix(&self) -> Instruction {
         Cancel {
             current_authority: (self.holder, true),

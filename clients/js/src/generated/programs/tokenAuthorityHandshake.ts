@@ -36,20 +36,24 @@ import { getHandshakeCodec, type Handshake, type HandshakeArgs } from '../accoun
 import {
     getAcknowledgeInstruction,
     getCancelInstruction,
+    getDeclineInstruction,
     getExecuteInstruction,
     getExpireInstruction,
     getProposeInstruction,
     parseAcknowledgeInstruction,
     parseCancelInstruction,
+    parseDeclineInstruction,
     parseExecuteInstruction,
     parseExpireInstruction,
     parseProposeInstruction,
     type AcknowledgeInput,
     type CancelInput,
+    type DeclineInput,
     type ExecuteInput,
     type ExpireInput,
     type ParsedAcknowledgeInstruction,
     type ParsedCancelInstruction,
+    type ParsedDeclineInstruction,
     type ParsedExecuteInstruction,
     type ParsedExpireInstruction,
     type ParsedProposeInstruction,
@@ -83,6 +87,7 @@ export enum TokenAuthorityHandshakeInstruction {
     Execute,
     Cancel,
     Expire,
+    Decline,
 }
 
 export function identifyTokenAuthorityHandshakeInstruction(
@@ -104,6 +109,9 @@ export function identifyTokenAuthorityHandshakeInstruction(
     if (containsBytes(data, getU8Encoder().encode(4), 0)) {
         return TokenAuthorityHandshakeInstruction.Expire;
     }
+    if (containsBytes(data, getU8Encoder().encode(5), 0)) {
+        return TokenAuthorityHandshakeInstruction.Decline;
+    }
     throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__FAILED_TO_IDENTIFY_INSTRUCTION, {
         instructionData: data,
         programName: 'tokenAuthorityHandshake',
@@ -117,7 +125,8 @@ export type ParsedTokenAuthorityHandshakeInstruction<
     | ({ instructionType: TokenAuthorityHandshakeInstruction.Acknowledge } & ParsedAcknowledgeInstruction<TProgram>)
     | ({ instructionType: TokenAuthorityHandshakeInstruction.Execute } & ParsedExecuteInstruction<TProgram>)
     | ({ instructionType: TokenAuthorityHandshakeInstruction.Cancel } & ParsedCancelInstruction<TProgram>)
-    | ({ instructionType: TokenAuthorityHandshakeInstruction.Expire } & ParsedExpireInstruction<TProgram>);
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Expire } & ParsedExpireInstruction<TProgram>)
+    | ({ instructionType: TokenAuthorityHandshakeInstruction.Decline } & ParsedDeclineInstruction<TProgram>);
 
 export function parseTokenAuthorityHandshakeInstruction<TProgram extends string>(
     instruction: Instruction<TProgram> & InstructionWithData<ReadonlyUint8Array>,
@@ -159,6 +168,13 @@ export function parseTokenAuthorityHandshakeInstruction<TProgram extends string>
                 ...parseExpireInstruction(instruction),
             };
         }
+        case TokenAuthorityHandshakeInstruction.Decline: {
+            assertIsInstructionWithAccounts(instruction);
+            return {
+                instructionType: TokenAuthorityHandshakeInstruction.Decline,
+                ...parseDeclineInstruction(instruction),
+            };
+        }
         default:
             throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__UNRECOGNIZED_INSTRUCTION_TYPE, {
                 instructionType: instructionType as string,
@@ -186,6 +202,7 @@ export type TokenAuthorityHandshakePluginInstructions = {
     execute: (input: ExecuteInput) => ReturnType<typeof getExecuteInstruction> & SelfPlanAndSendFunctions;
     cancel: (input: CancelInput) => ReturnType<typeof getCancelInstruction> & SelfPlanAndSendFunctions;
     expire: (input: ExpireInput) => ReturnType<typeof getExpireInstruction> & SelfPlanAndSendFunctions;
+    decline: (input: DeclineInput) => ReturnType<typeof getDeclineInstruction> & SelfPlanAndSendFunctions;
 };
 
 export type TokenAuthorityHandshakePluginPdas = { handshake: typeof findHandshakePda };
@@ -207,6 +224,7 @@ export function tokenAuthorityHandshakeProgram() {
                     execute: input => addSelfPlanAndSendFunctions(client, getExecuteInstruction(input)),
                     cancel: input => addSelfPlanAndSendFunctions(client, getCancelInstruction(input)),
                     expire: input => addSelfPlanAndSendFunctions(client, getExpireInstruction(input)),
+                    decline: input => addSelfPlanAndSendFunctions(client, getDeclineInstruction(input)),
                 },
                 pdas: { handshake: findHandshakePda },
                 identifyAccount: identifyTokenAuthorityHandshakeAccount,
