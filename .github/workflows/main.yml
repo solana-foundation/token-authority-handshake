@@ -1,0 +1,85 @@
+# Workspace tests, dependency audit and generated client consistency.
+name: Main
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  RUST_TOOLCHAIN_NIGHTLY: nightly-2026-01-22
+  CARGO_BUILD_SBF_VERSION: 4.2.0
+
+jobs:
+  rust:
+    name: Rust
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install nightly toolchain
+        run: rustup toolchain install $RUST_TOOLCHAIN_NIGHTLY --profile minimal --component rustfmt,clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          cache-all-crates: true
+
+      - name: Install cargo-build-sbf
+        run: cargo install cargo-build-sbf --version $CARGO_BUILD_SBF_VERSION --locked
+
+      - name: Install cargo-audit
+        run: cargo install cargo-audit --version 0.22.2 --locked
+
+      - name: Audit dependencies
+        run: make audit
+
+      - name: Format
+        run: make format-check-interface format-check-program format-check-clients-rust
+
+      - name: Clippy
+        run: make clippy-interface clippy-program clippy-clients-rust
+
+      - name: Build program
+        run: make build-sbf-program
+
+      - name: Test
+        run: make test-interface test-program test-clients-rust
+
+  generation:
+    name: Generated clients
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install nightly toolchain
+        run: rustup toolchain install $RUST_TOOLCHAIN_NIGHTLY --profile minimal --component rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - name: Generate IDL and clients
+        run: make generate-clients
+      - name: Check generated files
+        run: git diff --exit-code -- idl.json clients/js/src/generated clients/rust/src/generated
+
+  js:
+    name: JS
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: clients/js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: clients/js/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm format
+      - run: pnpm lint
+      - run: pnpm test

@@ -1,0 +1,11 @@
+{
+  "kind": "rootNode",
+  "standard": "codama",
+  "version": "1.8.0",
+  "program": {
+    "kind": "programNode",
+    "name": "tokenAuthorityHandshake",
+    "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X",
+    "version": "0.1.0"
+  }
+}

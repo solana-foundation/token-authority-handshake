@@ -1,0 +1,46 @@
+[workspace]
+resolver = "2"
+members = ["clients/rust", "interface", "program"]
+
+[workspace.package]
+version = "0.1.0"
+authors = ["Hoodies"]
+repository = "https://github.com/hoodieshq/token-authority-handshake"
+license = "Apache-2.0"
+edition = "2021"
+
+[workspace.dependencies]
+# On-chain. Solana crates are pinned exactly and excluded from dependabot updates to avoid accidental upgrades that break the on-chain program.
+codama-macros = "=0.13.2"
+pinocchio = { version = "=0.11.2", default-features = false }
+pinocchio-system = "=0.6.1"
+solana-address = "=2.6.1"
+solana-program-error = "=3.0.1"
+wincode = { version = "0.5.5", default-features = false }
+
+# Off-chain / tests.
+mollusk-svm = "=0.15.1"
+mollusk-svm-bencher = "=0.15.1"
+mollusk-svm-programs-token = "=0.15.1"
+solana-account = "4.3.0"
+solana-instruction = { version = "=3.4.1", default-features = false }
+solana-rent = "4.2.0"
+solana-sdk-ids = "3.1.0"
+solana-system-interface = "3.2.0"
+test-case = "3.3.1"
+
+token-authority-handshake-client = { path = "clients/rust" }
+token-authority-handshake-interface = { path = "interface" }
+
+[workspace.lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = [
+    'cfg(target_os, values("solana"))',
+    'cfg(feature, values("custom-alloc", "custom-heap", "custom-panic", "frozen-abi", "no-entrypoint"))',
+]
+
+[workspace.metadata.spellcheck]
+config = "scripts/spellcheck.toml"
+
+[workspace.metadata.cli]
+solana = "4.2.2"

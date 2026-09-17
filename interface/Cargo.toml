@@ -1,0 +1,33 @@
+[package]
+name = "token-authority-handshake-interface"
+description = "Interface for the Token Authority Handshake program"
+version = { workspace = true }
+authors = { workspace = true }
+repository = { workspace = true }
+license = { workspace = true }
+edition = { workspace = true }
+
+[lib]
+crate-type = ["rlib"]
+
+[features]
+codama = ["dep:codama-macros"]
+curve25519 = ["solana-address/curve25519"]
+
+[package.metadata.solana]
+program-id = "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+
+[lints]
+workspace = true
+
+[dependencies]
+codama-macros = { workspace = true, optional = true }
+solana-address = { workspace = true, features = ["copy", "decode", "syscalls", "wincode"] }
+solana-program-error = { workspace = true }
+wincode = { workspace = true, features = ["derive"] }
+
+[dev-dependencies]
+token-authority-handshake-interface = { path = ".", features = ["curve25519"] }
+solana-address = { workspace = true, features = ["curve25519", "decode", "std"] }
+test-case = { workspace = true }
+wincode = { workspace = true, features = ["alloc"] }
