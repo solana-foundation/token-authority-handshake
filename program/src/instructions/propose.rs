@@ -172,6 +172,10 @@ fn create_record_account(
     raw_type: u8,
     bump: u8,
 ) -> ProgramResult {
+    if handshake.data_len() != 0 {
+        return Err(Error::ProposalExists.into());
+    }
+
     let rent = Rent::get()?.try_minimum_balance(Handshake::LEN)?;
     let interface_seed = [interface];
     let raw_type_seed = [raw_type];

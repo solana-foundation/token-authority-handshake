@@ -68,6 +68,8 @@ pub enum HandshakeError {
         codama(error("Invalid or unsupported receiver multisig"))
     )]
     InvalidMultisig = 6018,
+    #[cfg_attr(feature = "codama", codama(error("Proposal already exists")))]
+    ProposalExists = 6019,
 }
 
 impl From<HandshakeError> for ProgramError {

@@ -215,7 +215,7 @@ Instruction data is a one-byte tag followed by the fields in order; integers are
 
 ## Appendix B. Error codes
 
-Custom program errors use codes 6000–6018, returned as `ProgramError::Custom(code)`, to avoid overlap with the current System and Token program errors. CPI errors propagate unchanged.
+Custom program errors use codes 6000–6019, returned as `ProgramError::Custom(code)`, to avoid overlap with the current System and Token program errors. CPI errors propagate unchanged.
 
 | Code | Name | Raised by |
 | --- | --- | --- |
@@ -238,5 +238,6 @@ Custom program errors use codes 6000–6018, returned as `ProgramError::Custom(c
 | 6016 | `RentPayerMismatch` | Execute, Cancel, Expire: `rent_payer ≠ handshake.rent_payer` |
 | 6017 | `ReceiverMismatch` | Acknowledge: `receiver ≠ handshake.receiver` |
 | 6018 | `InvalidMultisig` | Acknowledge: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
+| 6019 | `ProposalExists` | Propose: the handshake PDA already has nonempty account data |
 
 Standard errors: `MissingRequiredSignature` (payer at Propose; receiver or too few multisig members at Acknowledge), `IllegalOwner` (record not owned by the program), `NotEnoughAccountKeys`, `InvalidInstructionData`. Errors of the token program's authority-update CPI (for example `OwnerMismatch`) propagate unchanged.

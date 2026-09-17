@@ -3,7 +3,6 @@ use {
     solana_address::Address,
     solana_program_error::ProgramError,
     solana_rent::Rent,
-    solana_system_interface::error::SystemError,
     spl_token_interface::error::TokenError,
     test_case::test_matrix,
     token_authority_handshake_interface::{
@@ -38,10 +37,8 @@ fn prefunded_record_and_failed_holder_proof(mint_program: Address) {
             s.account(s.payer).lamports,
             before.checked_sub(rent.saturating_sub(funding)).unwrap()
         );
-        s.run(
-            &s.propose_ix(),
-            Err(SystemError::AccountAlreadyInUse.into()),
-        );
+        let result = s.run(&s.propose_ix(), Err(Error::ProposalExists.into()));
+        assert!(result.inner_instructions.is_empty());
         s.run(&s.cancel_ix(), Ok(()));
         s.assert_closed(before.checked_add(funding).unwrap());
     }

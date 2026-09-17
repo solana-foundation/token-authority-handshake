@@ -11,11 +11,13 @@ import {
     getHandshakeDecoder,
     getHandshakeEncoder,
     getProposeInstruction,
+    getTokenAuthorityHandshakeErrorMessage,
     isTokenAuthorityHandshakeError,
     MAX_WINDOW,
     MIN_COOLING,
     TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_INTERFACE,
     TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_RECEIVER,
+    TOKEN_AUTHORITY_HANDSHAKE_ERROR__PROPOSAL_EXISTS,
     TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 } from '../src';
 
@@ -86,10 +88,14 @@ it('distinguishes handshake errors from propagated System and Token errors', () 
     for (const [cpiCode, handshakeCode, ownCode] of [
         [0, TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_INTERFACE, 6000], // System: AccountAlreadyInUse.
         [4, TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_RECEIVER, 6004], // Token: OwnerMismatch.
+        [0, TOKEN_AUTHORITY_HANDSHAKE_ERROR__PROPOSAL_EXISTS, 6019], // Explicit duplicate proposal error.
     ] as const) {
         const cpiError = new SolanaError(SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM, { index: 0, code: cpiCode });
         const ownError = new SolanaError(SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM, { index: 0, code: ownCode });
         expect(isTokenAuthorityHandshakeError(cpiError, transaction, handshakeCode)).toBe(false);
         expect(isTokenAuthorityHandshakeError(ownError, transaction, handshakeCode)).toBe(true);
     }
+    expect(getTokenAuthorityHandshakeErrorMessage(TOKEN_AUTHORITY_HANDSHAKE_ERROR__PROPOSAL_EXISTS)).toBe(
+        'Proposal already exists',
+    );
 });

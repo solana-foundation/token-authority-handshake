@@ -203,6 +203,7 @@ fn stable_error_codes() {
         (RentPayerMismatch, 6016),
         (ReceiverMismatch, 6017),
         (InvalidMultisig, 6018),
+        (ProposalExists, 6019),
     ] {
         assert_eq!(ProgramError::from(error), ProgramError::Custom(code));
     }

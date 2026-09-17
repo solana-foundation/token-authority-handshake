@@ -66,6 +66,9 @@ pub enum TokenAuthorityHandshakeError {
     /// 6018 - Invalid or unsupported receiver multisig
     #[error("Invalid or unsupported receiver multisig")]
     InvalidMultisig = 0x1782,
+    /// 6019 - Proposal already exists
+    #[error("Proposal already exists")]
+    ProposalExists = 0x1783,
 }
 
 impl From<TokenAuthorityHandshakeError> for solana_program_error::ProgramError {

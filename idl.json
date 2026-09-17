@@ -728,6 +728,12 @@
         "name": "invalidMultisig",
         "code": 6018,
         "message": "Invalid or unsupported receiver multisig"
+      },
+      {
+        "kind": "errorNode",
+        "name": "proposalExists",
+        "code": 6019,
+        "message": "Proposal already exists"
       }
     ]
   }
