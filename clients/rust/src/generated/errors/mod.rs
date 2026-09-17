@@ -4,3 +4,7 @@
 //!
 //! <https://github.com/codama-idl/codama>
 //!
+
+pub(crate) mod token_authority_handshake;
+
+pub use self::token_authority_handshake::TokenAuthorityHandshakeError;

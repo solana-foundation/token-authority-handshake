@@ -7,8 +7,21 @@ repository = { workspace = true }
 license = { workspace = true }
 edition = { workspace = true }
 
-[lints]
-workspace = true
+# The renderer emits RPC helpers, but this client does not expose a fetch feature.
+[lints.rust.unexpected_cfgs]
+level = "warn"
+check-cfg = ['cfg(feature, values("fetch"))']
 
 [dependencies]
-solana-address = { workspace = true, features = ["decode"] }
+borsh = { version = "1.8.1", features = ["derive"] }
+num-derive = "0.4.2"
+num-traits = "0.2.19"
+solana-account-info = "=3.1.1"
+solana-address = { workspace = true, features = ["borsh", "curve25519", "decode"] }
+solana-cpi = "=3.1.0"
+solana-instruction = { workspace = true, features = ["std"] }
+solana-program-error = { workspace = true }
+thiserror = "2.0.20"
+
+[dev-dependencies]
+serde_json = "1.0"

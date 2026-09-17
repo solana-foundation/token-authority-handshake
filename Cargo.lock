@@ -3604,7 +3604,16 @@ checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
 name = "token-authority-handshake-client"
 version = "0.1.0"
 dependencies = [
+ "borsh",
+ "num-derive",
+ "num-traits",
+ "serde_json",
+ "solana-account-info",
  "solana-address 2.6.1",
+ "solana-cpi",
+ "solana-instruction",
+ "solana-program-error",
+ "thiserror 2.0.20",
 ]
 
 [[package]]
@@ -3612,6 +3621,7 @@ name = "token-authority-handshake-interface"
 version = "0.1.0"
 dependencies = [
  "codama-macros",
+ "serde_json",
  "solana-address 2.6.1",
  "solana-program-error",
  "test-case",
