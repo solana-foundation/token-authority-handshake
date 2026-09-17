@@ -47,6 +47,8 @@ export type CancelInstruction<
     TAccountHandshake extends string | AccountMeta<string> = string,
     TAccountRentPayer extends string | AccountMeta<string> = string,
     TAccountTokenProgram extends string | AccountMeta<string> = string,
+    TAccountEventAuthority extends string | AccountMeta<string> = 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N',
+    TAccountSelfProgram extends string | AccountMeta<string> = 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X',
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -59,6 +61,8 @@ export type CancelInstruction<
             TAccountHandshake extends string ? WritableAccount<TAccountHandshake> : TAccountHandshake,
             TAccountRentPayer extends string ? WritableAccount<TAccountRentPayer> : TAccountRentPayer,
             TAccountTokenProgram extends string ? ReadonlyAccount<TAccountTokenProgram> : TAccountTokenProgram,
+            TAccountEventAuthority extends string ? ReadonlyAccount<TAccountEventAuthority> : TAccountEventAuthority,
+            TAccountSelfProgram extends string ? ReadonlyAccount<TAccountSelfProgram> : TAccountSelfProgram,
             ...TRemainingAccounts,
         ]
     >;
@@ -88,12 +92,16 @@ export type CancelInput<
     TAccountHandshake extends string = string,
     TAccountRentPayer extends string = string,
     TAccountTokenProgram extends string = string,
+    TAccountEventAuthority extends string = string,
+    TAccountSelfProgram extends string = string,
 > = {
     currentAuthority: Address<TAccountCurrentAuthority> | TransactionSigner<TAccountCurrentAuthority>;
     mint: Address<TAccountMint>;
     handshake: Address<TAccountHandshake>;
     rentPayer: Address<TAccountRentPayer>;
     tokenProgram: Address<TAccountTokenProgram>;
+    eventAuthority?: Address<TAccountEventAuthority>;
+    selfProgram?: Address<TAccountSelfProgram>;
     multisigSigners?: Array<TransactionSigner>;
 };
 
@@ -103,6 +111,8 @@ export function getCancelInstruction<
     TAccountHandshake extends string,
     TAccountRentPayer extends string,
     TAccountTokenProgram extends string,
+    TAccountEventAuthority extends string,
+    TAccountSelfProgram extends string,
     TProgramAddress extends Address = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 >(
     input: CancelInput<
@@ -110,7 +120,9 @@ export function getCancelInstruction<
         TAccountMint,
         TAccountHandshake,
         TAccountRentPayer,
-        TAccountTokenProgram
+        TAccountTokenProgram,
+        TAccountEventAuthority,
+        TAccountSelfProgram
     >,
     config?: { programAddress?: TProgramAddress },
 ): CancelInstruction<
@@ -121,7 +133,9 @@ export function getCancelInstruction<
     TAccountMint,
     TAccountHandshake,
     TAccountRentPayer,
-    TAccountTokenProgram
+    TAccountTokenProgram,
+    TAccountEventAuthority,
+    TAccountSelfProgram
 > {
     // Program address.
     const programAddress = config?.programAddress ?? TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS;
@@ -133,11 +147,23 @@ export function getCancelInstruction<
         handshake: { value: input.handshake ?? null, isWritable: true },
         rentPayer: { value: input.rentPayer ?? null, isWritable: true },
         tokenProgram: { value: input.tokenProgram ?? null, isWritable: false },
+        eventAuthority: { value: input.eventAuthority ?? null, isWritable: false },
+        selfProgram: { value: input.selfProgram ?? null, isWritable: false },
     };
     const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>;
 
     // Original args.
     const args = { ...input };
+
+    // Resolve default values.
+    if (!accounts.eventAuthority.value) {
+        accounts.eventAuthority.value =
+            'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N' as Address<'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'>;
+    }
+    if (!accounts.selfProgram.value) {
+        accounts.selfProgram.value =
+            'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
+    }
 
     // Remaining accounts.
     const remainingAccounts: AccountMeta[] = (args.multisigSigners ?? []).map(signer => ({
@@ -154,6 +180,8 @@ export function getCancelInstruction<
             getAccountMeta('handshake', accounts.handshake),
             getAccountMeta('rentPayer', accounts.rentPayer),
             getAccountMeta('tokenProgram', accounts.tokenProgram),
+            getAccountMeta('eventAuthority', accounts.eventAuthority),
+            getAccountMeta('selfProgram', accounts.selfProgram),
             ...remainingAccounts,
         ],
         data: getCancelInstructionDataEncoder().encode({}),
@@ -166,7 +194,9 @@ export function getCancelInstruction<
         TAccountMint,
         TAccountHandshake,
         TAccountRentPayer,
-        TAccountTokenProgram
+        TAccountTokenProgram,
+        TAccountEventAuthority,
+        TAccountSelfProgram
     >);
 }
 
@@ -181,6 +211,8 @@ export type ParsedCancelInstruction<
         handshake: TAccountMetas[2];
         rentPayer: TAccountMetas[3];
         tokenProgram: TAccountMetas[4];
+        eventAuthority: TAccountMetas[5];
+        selfProgram: TAccountMetas[6];
     };
     data: CancelInstructionData;
 };
@@ -190,10 +222,10 @@ export function parseCancelInstruction<TProgram extends string, TAccountMetas ex
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedCancelInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 5) {
+    if (instruction.accounts.length < 7) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 5,
+            expectedAccountMetas: 7,
         });
     }
     let accountIndex = 0;
@@ -210,6 +242,8 @@ export function parseCancelInstruction<TProgram extends string, TAccountMetas ex
             handshake: getNextAccount(),
             rentPayer: getNextAccount(),
             tokenProgram: getNextAccount(),
+            eventAuthority: getNextAccount(),
+            selfProgram: getNextAccount(),
         },
         data: getCancelInstructionDataDecoder().decode(instruction.data),
     };

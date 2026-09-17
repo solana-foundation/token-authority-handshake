@@ -3,8 +3,8 @@ use {
         acknowledge::process_acknowledge, cancel::process_cancel, decline::process_decline,
         execute::process_execute, expire::process_expire, propose::process_propose,
     },
-    pinocchio::{AccountView, Address, ProgramResult},
-    token_authority_handshake_interface::instruction::HandshakeInstruction as Instruction,
+    pinocchio::{AccountView, Address, ProgramResult, error::ProgramError},
+    token_authority_handshake_interface::{ID, instruction::HandshakeInstruction as Instruction},
 };
 
 pub fn process_instruction(
@@ -12,6 +12,12 @@ pub fn process_instruction(
     accounts: &mut [AccountView],
     instruction_data: &[u8],
 ) -> ProgramResult {
+    if program_id != &ID {
+        return Err(ProgramError::IncorrectProgramId);
+    }
+    if instruction_data.starts_with(&crate::events::PREFIX) {
+        return crate::events::TRANSPORT.process(accounts, instruction_data);
+    }
     match Instruction::unpack(instruction_data)? {
         Instruction::Propose {
             interface,

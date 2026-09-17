@@ -31,7 +31,7 @@ fn closes_pending_or_acknowledged_transfer_at_any_time(
     s.store(s.record, record);
     s.time(now);
     let result = s.run(&s.decline_ix(), Ok(()));
-    assert!(result.inner_instructions.is_empty());
+    assert_eq!(result.inner_instructions.len(), 1);
     s.assert_closed(payer_before.checked_add(123).unwrap());
     assert_eq!(s.account(s.mint), mint_before);
 }

@@ -3,6 +3,7 @@
 #![no_std]
 
 pub mod error;
+pub mod events;
 pub mod instruction;
 pub mod pda;
 pub mod state;

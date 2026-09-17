@@ -12,7 +12,11 @@ use {
     solana_sdk_ids::system_program,
     std::collections::HashMap,
     token_authority_handshake_client::instructions::*,
-    token_authority_handshake_interface::{ID, pda::find_handshake_pda, state::Handshake},
+    token_authority_handshake_interface::{
+        ID,
+        pda::{EVENT_AUTHORITY, find_handshake_pda},
+        state::Handshake,
+    },
 };
 
 pub const TOKEN: Address = token::ID;
@@ -149,6 +153,8 @@ impl Scenario {
 
     pub fn propose_ix(&self) -> Instruction {
         Propose {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             current_authority: (self.holder, true),
             payer: self.payer,
             mint: self.mint,
@@ -161,6 +167,8 @@ impl Scenario {
 
     pub fn acknowledge_ix(&self) -> Instruction {
         Acknowledge {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             receiver: (self.receiver, true),
             handshake: self.record,
         }
@@ -169,6 +177,8 @@ impl Scenario {
 
     pub fn execute_ix(&self) -> Instruction {
         Execute {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             current_authority: (self.holder, true),
             mint: self.mint,
             handshake: self.record,
@@ -180,6 +190,8 @@ impl Scenario {
 
     pub fn decline_ix(&self) -> Instruction {
         Decline {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             receiver: (self.receiver, true),
             handshake: self.record,
             rent_payer: self.payer,
@@ -189,6 +201,8 @@ impl Scenario {
 
     pub fn cancel_ix(&self) -> Instruction {
         Cancel {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             current_authority: (self.holder, true),
             mint: self.mint,
             handshake: self.record,
@@ -200,6 +214,8 @@ impl Scenario {
 
     pub fn expire_ix(&self) -> Instruction {
         Expire {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             handshake: self.record,
             rent_payer: self.payer,
         }

@@ -57,6 +57,8 @@ export type ProposeInstruction<
     TAccountHandshake extends string | AccountMeta<string> = string,
     TAccountTokenProgram extends string | AccountMeta<string> = string,
     TAccountSystemProgram extends string | AccountMeta<string> = '11111111111111111111111111111111',
+    TAccountEventAuthority extends string | AccountMeta<string> = 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N',
+    TAccountSelfProgram extends string | AccountMeta<string> = 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X',
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -72,6 +74,8 @@ export type ProposeInstruction<
             TAccountHandshake extends string ? WritableAccount<TAccountHandshake> : TAccountHandshake,
             TAccountTokenProgram extends string ? ReadonlyAccount<TAccountTokenProgram> : TAccountTokenProgram,
             TAccountSystemProgram extends string ? ReadonlyAccount<TAccountSystemProgram> : TAccountSystemProgram,
+            TAccountEventAuthority extends string ? ReadonlyAccount<TAccountEventAuthority> : TAccountEventAuthority,
+            TAccountSelfProgram extends string ? ReadonlyAccount<TAccountSelfProgram> : TAccountSelfProgram,
             ...TRemainingAccounts,
         ]
     >;
@@ -129,6 +133,8 @@ export type ProposeInput<
     TAccountHandshake extends string = string,
     TAccountTokenProgram extends string = string,
     TAccountSystemProgram extends string = string,
+    TAccountEventAuthority extends string = string,
+    TAccountSelfProgram extends string = string,
 > = {
     currentAuthority: Address<TAccountCurrentAuthority> | TransactionSigner<TAccountCurrentAuthority>;
     payer: TransactionSigner<TAccountPayer>;
@@ -136,6 +142,8 @@ export type ProposeInput<
     handshake: Address<TAccountHandshake>;
     tokenProgram: Address<TAccountTokenProgram>;
     systemProgram?: Address<TAccountSystemProgram>;
+    eventAuthority?: Address<TAccountEventAuthority>;
+    selfProgram?: Address<TAccountSelfProgram>;
     interface: ProposeInstructionDataArgs['interface'];
     rawType: ProposeInstructionDataArgs['rawType'];
     receiver: ProposeInstructionDataArgs['receiver'];
@@ -151,6 +159,8 @@ export function getProposeInstruction<
     TAccountHandshake extends string,
     TAccountTokenProgram extends string,
     TAccountSystemProgram extends string,
+    TAccountEventAuthority extends string,
+    TAccountSelfProgram extends string,
     TProgramAddress extends Address = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 >(
     input: ProposeInput<
@@ -159,7 +169,9 @@ export function getProposeInstruction<
         TAccountMint,
         TAccountHandshake,
         TAccountTokenProgram,
-        TAccountSystemProgram
+        TAccountSystemProgram,
+        TAccountEventAuthority,
+        TAccountSelfProgram
     >,
     config?: { programAddress?: TProgramAddress },
 ): ProposeInstruction<
@@ -171,7 +183,9 @@ export function getProposeInstruction<
     TAccountMint,
     TAccountHandshake,
     TAccountTokenProgram,
-    TAccountSystemProgram
+    TAccountSystemProgram,
+    TAccountEventAuthority,
+    TAccountSelfProgram
 > {
     // Program address.
     const programAddress = config?.programAddress ?? TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS;
@@ -184,6 +198,8 @@ export function getProposeInstruction<
         handshake: { value: input.handshake ?? null, isWritable: true },
         tokenProgram: { value: input.tokenProgram ?? null, isWritable: false },
         systemProgram: { value: input.systemProgram ?? null, isWritable: false },
+        eventAuthority: { value: input.eventAuthority ?? null, isWritable: false },
+        selfProgram: { value: input.selfProgram ?? null, isWritable: false },
     };
     const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>;
 
@@ -194,6 +210,14 @@ export function getProposeInstruction<
     if (!accounts.systemProgram.value) {
         accounts.systemProgram.value =
             '11111111111111111111111111111111' as Address<'11111111111111111111111111111111'>;
+    }
+    if (!accounts.eventAuthority.value) {
+        accounts.eventAuthority.value =
+            'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N' as Address<'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'>;
+    }
+    if (!accounts.selfProgram.value) {
+        accounts.selfProgram.value =
+            'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
     }
 
     // Remaining accounts.
@@ -212,6 +236,8 @@ export function getProposeInstruction<
             getAccountMeta('handshake', accounts.handshake),
             getAccountMeta('tokenProgram', accounts.tokenProgram),
             getAccountMeta('systemProgram', accounts.systemProgram),
+            getAccountMeta('eventAuthority', accounts.eventAuthority),
+            getAccountMeta('selfProgram', accounts.selfProgram),
             ...remainingAccounts,
         ],
         data: getProposeInstructionDataEncoder().encode(args as ProposeInstructionDataArgs),
@@ -225,7 +251,9 @@ export function getProposeInstruction<
         TAccountMint,
         TAccountHandshake,
         TAccountTokenProgram,
-        TAccountSystemProgram
+        TAccountSystemProgram,
+        TAccountEventAuthority,
+        TAccountSelfProgram
     >);
 }
 
@@ -241,6 +269,8 @@ export type ParsedProposeInstruction<
         handshake: TAccountMetas[3];
         tokenProgram: TAccountMetas[4];
         systemProgram: TAccountMetas[5];
+        eventAuthority: TAccountMetas[6];
+        selfProgram: TAccountMetas[7];
     };
     data: ProposeInstructionData;
 };
@@ -250,10 +280,10 @@ export function parseProposeInstruction<TProgram extends string, TAccountMetas e
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedProposeInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 6) {
+    if (instruction.accounts.length < 8) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 6,
+            expectedAccountMetas: 8,
         });
     }
     let accountIndex = 0;
@@ -271,6 +301,8 @@ export function parseProposeInstruction<TProgram extends string, TAccountMetas e
             handshake: getNextAccount(),
             tokenProgram: getNextAccount(),
             systemProgram: getNextAccount(),
+            eventAuthority: getNextAccount(),
+            selfProgram: getNextAccount(),
         },
         data: getProposeInstructionDataDecoder().decode(instruction.data),
     };

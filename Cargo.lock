@@ -3614,14 +3614,18 @@ dependencies = [
  "solana-instruction",
  "solana-program-error",
  "thiserror 2.0.20",
+ "token-authority-handshake-interface",
 ]
 
 [[package]]
 name = "token-authority-handshake-interface"
 version = "0.1.0"
 dependencies = [
+ "borsh",
  "codama-macros",
  "serde_json",
+ "sha2 0.10.9",
+ "sha2-const-stable",
  "solana-address 2.6.1",
  "solana-program-error",
  "test-case",

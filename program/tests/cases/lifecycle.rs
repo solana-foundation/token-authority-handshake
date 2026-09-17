@@ -13,6 +13,7 @@ use {
     token_authority_handshake_interface::{
         ID, MIN_COOLING,
         error::HandshakeError as Error,
+        events::HandshakeEvent,
         pda::find_handshake_pda,
         state::{Handshake, INTERFACE_GROUP, INTERFACE_METADATA, MODE_RENOUNCE, MODE_TRANSFER},
     },
@@ -120,7 +121,11 @@ fn stale_holder_and_stale_slot(mint_program: Address) {
     let mut cancel = s.cancel_ix();
     // Cancel account 0 is current_authority; the new holder may clear the record.
     cancel.accounts[0].pubkey = s.receiver;
-    s.run(&cancel, Ok(()));
+    let result = s.run(&cancel, Ok(()));
+    let HandshakeEvent::Cancelled(event) = super::events::emitted(&result) else {
+        panic!("expected Cancelled")
+    };
+    assert_eq!(event.cancelled_by, s.receiver);
     s.holder = s.receiver;
     s.receiver = Address::new_unique();
     s.args.receiver = Some(s.receiver);
@@ -230,8 +235,8 @@ fn multisig_holder_propose_execute_cancel(mint_program: Address, multisig_owner:
                 .push(AccountMeta::new_readonly(Address::new_unique(), false));
         }
         let result = s.run(&propose, Ok(()));
-        // System CreateAccount for the record, then Token SetAuthority for proof.
-        assert_eq!(result.inner_instructions.len(), 2);
+        // Record creation, Token holder proof, then the event self-CPI.
+        assert_eq!(result.inner_instructions.len(), 3);
         s.acknowledge();
         let mut close = if cancel {
             s.cancel_ix()
@@ -239,11 +244,11 @@ fn multisig_holder_propose_execute_cancel(mint_program: Address, multisig_owner:
             s.execute_ix()
         };
         close.accounts[0].is_signer = false;
-        // Propose has six fixed accounts: member 0 is at index 6, member 1 at 7.
+        // Propose has eight fixed accounts: member 0 is at index 8, member 1 at 9.
         // Forward just the first member, then append the second and all extras.
-        close.accounts.extend_from_slice(&propose.accounts[6..7]);
+        close.accounts.extend_from_slice(&propose.accounts[8..9]);
         s.run(&close, Err(ProgramError::MissingRequiredSignature));
-        close.accounts.extend_from_slice(&propose.accounts[7..]);
+        close.accounts.extend_from_slice(&propose.accounts[9..]);
         s.run(&close, Ok(()));
         let expected = if cancel { s.holder } else { s.receiver };
         assert_eq!(&s.account(s.mint).data[4..36], expected.as_ref());

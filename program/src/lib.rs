@@ -9,6 +9,7 @@
 extern crate alloc;
 
 mod entrypoint;
+mod events;
 mod instructions;
 mod processor;
 mod receiver;

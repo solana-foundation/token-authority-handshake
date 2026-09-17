@@ -1,7 +1,10 @@
 use {
-    crate::token::{
-        AUTHORITY_TYPE_ACCOUNT_OWNER, AUTHORITY_TYPE_CLOSE_ACCOUNT, TOKEN_2022_PROGRAM_ID,
-        authority_update, validate_mint,
+    crate::{
+        events,
+        token::{
+            AUTHORITY_TYPE_ACCOUNT_OWNER, AUTHORITY_TYPE_CLOSE_ACCOUNT, TOKEN_2022_PROGRAM_ID,
+            authority_update, validate_mint,
+        },
     },
     pinocchio::{
         AccountView, Address, ProgramResult,
@@ -13,6 +16,7 @@ use {
     token_authority_handshake_interface::{
         MAX_WINDOW, MIN_COOLING,
         error::HandshakeError as Error,
+        events::{EventContext, HandshakeEvent, Proposed},
         pda::HANDSHAKE_SEED,
         state::{
             Handshake, INTERFACE_GROUP, INTERFACE_METADATA, INTERFACE_SET_AUTHORITY, MODE_RENOUNCE,
@@ -39,6 +43,8 @@ pub fn process_propose(
         handshake,
         token_program,
         _system_program,
+        event_authority,
+        self_program,
         signers @ ..,
     ] = accounts
     else {
@@ -156,6 +162,26 @@ pub fn process_propose(
         interface,
         raw_type,
         Some(&current),
+    )?;
+    events::emit(
+        event_authority,
+        self_program,
+        HandshakeEvent::Proposed(Proposed {
+            context: EventContext {
+                handshake: *handshake.address(),
+                created_slot: clock.slot,
+                mint: *mint.address(),
+                interface,
+                raw_type,
+            },
+            token_program: *token_program.address(),
+            proposer: current,
+            receiver,
+            rent_payer: *payer.address(),
+            mode,
+            not_before,
+            expires_at,
+        }),
     )
 }
 

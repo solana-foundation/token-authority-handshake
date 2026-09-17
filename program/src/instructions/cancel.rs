@@ -1,10 +1,14 @@
 use {
     crate::{
+        events,
         record::{close, load},
         token::authority_update,
     },
     pinocchio::{AccountView, Address, ProgramResult, error::ProgramError},
-    token_authority_handshake_interface::error::HandshakeError as Error,
+    token_authority_handshake_interface::{
+        error::HandshakeError as Error,
+        events::{Cancelled, HandshakeEvent},
+    },
 };
 
 /// Whoever currently holds the authority withdraws the proposal.
@@ -18,6 +22,8 @@ pub fn process_cancel(program_id: &Address, accounts: &mut [AccountView]) -> Pro
         handshake,
         rent_payer,
         token_program,
+        event_authority,
+        self_program,
         signers @ ..,
     ] = accounts
     else {
@@ -46,5 +52,15 @@ pub fn process_cancel(program_id: &Address, accounts: &mut [AccountView]) -> Pro
         state.raw_type,
         Some(&current),
     )?;
-    close(&state, handshake, rent_payer)
+    let context = events::context(handshake.address(), &state);
+    close(&state, handshake, rent_payer)?;
+    events::emit(
+        event_authority,
+        self_program,
+        HandshakeEvent::Cancelled(Cancelled {
+            context,
+            cancelled_by: *current_authority.address(),
+            rent_payer: state.rent_payer,
+        }),
+    )
 }

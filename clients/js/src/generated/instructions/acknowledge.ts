@@ -46,6 +46,8 @@ export type AcknowledgeInstruction<
     TProgram extends string = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
     TAccountReceiver extends string | AccountMeta<string> = string,
     TAccountHandshake extends string | AccountMeta<string> = string,
+    TAccountEventAuthority extends string | AccountMeta<string> = 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N',
+    TAccountSelfProgram extends string | AccountMeta<string> = 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X',
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -53,6 +55,8 @@ export type AcknowledgeInstruction<
         [
             TAccountReceiver extends string ? ReadonlyAccount<TAccountReceiver> : TAccountReceiver,
             TAccountHandshake extends string ? WritableAccount<TAccountHandshake> : TAccountHandshake,
+            TAccountEventAuthority extends string ? ReadonlyAccount<TAccountEventAuthority> : TAccountEventAuthority,
+            TAccountSelfProgram extends string ? ReadonlyAccount<TAccountSelfProgram> : TAccountSelfProgram,
             ...TRemainingAccounts,
         ]
     >;
@@ -85,9 +89,16 @@ export function getAcknowledgeInstructionDataCodec(): FixedSizeCodec<
     return combineCodec(getAcknowledgeInstructionDataEncoder(), getAcknowledgeInstructionDataDecoder());
 }
 
-export type AcknowledgeInput<TAccountReceiver extends string = string, TAccountHandshake extends string = string> = {
+export type AcknowledgeInput<
+    TAccountReceiver extends string = string,
+    TAccountHandshake extends string = string,
+    TAccountEventAuthority extends string = string,
+    TAccountSelfProgram extends string = string,
+> = {
     receiver: Address<TAccountReceiver> | TransactionSigner<TAccountReceiver>;
     handshake: Address<TAccountHandshake>;
+    eventAuthority?: Address<TAccountEventAuthority>;
+    selfProgram?: Address<TAccountSelfProgram>;
     createdSlot: AcknowledgeInstructionDataArgs['createdSlot'];
     multisigSigners?: Array<TransactionSigner>;
 };
@@ -95,16 +106,20 @@ export type AcknowledgeInput<TAccountReceiver extends string = string, TAccountH
 export function getAcknowledgeInstruction<
     TAccountReceiver extends string,
     TAccountHandshake extends string,
+    TAccountEventAuthority extends string,
+    TAccountSelfProgram extends string,
     TProgramAddress extends Address = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 >(
-    input: AcknowledgeInput<TAccountReceiver, TAccountHandshake>,
+    input: AcknowledgeInput<TAccountReceiver, TAccountHandshake, TAccountEventAuthority, TAccountSelfProgram>,
     config?: { programAddress?: TProgramAddress },
 ): AcknowledgeInstruction<
     TProgramAddress,
     (typeof input)['receiver'] extends TransactionSigner<TAccountReceiver>
         ? ReadonlySignerAccount<TAccountReceiver> & AccountSignerMeta<TAccountReceiver>
         : TAccountReceiver,
-    TAccountHandshake
+    TAccountHandshake,
+    TAccountEventAuthority,
+    TAccountSelfProgram
 > {
     // Program address.
     const programAddress = config?.programAddress ?? TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS;
@@ -113,11 +128,23 @@ export function getAcknowledgeInstruction<
     const originalAccounts = {
         receiver: { value: input.receiver ?? null, isWritable: false },
         handshake: { value: input.handshake ?? null, isWritable: true },
+        eventAuthority: { value: input.eventAuthority ?? null, isWritable: false },
+        selfProgram: { value: input.selfProgram ?? null, isWritable: false },
     };
     const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>;
 
     // Original args.
     const args = { ...input };
+
+    // Resolve default values.
+    if (!accounts.eventAuthority.value) {
+        accounts.eventAuthority.value =
+            'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N' as Address<'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'>;
+    }
+    if (!accounts.selfProgram.value) {
+        accounts.selfProgram.value =
+            'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
+    }
 
     // Remaining accounts.
     const remainingAccounts: AccountMeta[] = (args.multisigSigners ?? []).map(signer => ({
@@ -131,6 +158,8 @@ export function getAcknowledgeInstruction<
         accounts: [
             getAccountMeta('receiver', accounts.receiver),
             getAccountMeta('handshake', accounts.handshake),
+            getAccountMeta('eventAuthority', accounts.eventAuthority),
+            getAccountMeta('selfProgram', accounts.selfProgram),
             ...remainingAccounts,
         ],
         data: getAcknowledgeInstructionDataEncoder().encode(args as AcknowledgeInstructionDataArgs),
@@ -140,7 +169,9 @@ export function getAcknowledgeInstruction<
         (typeof input)['receiver'] extends TransactionSigner<TAccountReceiver>
             ? ReadonlySignerAccount<TAccountReceiver> & AccountSignerMeta<TAccountReceiver>
             : TAccountReceiver,
-        TAccountHandshake
+        TAccountHandshake,
+        TAccountEventAuthority,
+        TAccountSelfProgram
     >);
 }
 
@@ -152,6 +183,8 @@ export type ParsedAcknowledgeInstruction<
     accounts: {
         receiver: TAccountMetas[0];
         handshake: TAccountMetas[1];
+        eventAuthority: TAccountMetas[2];
+        selfProgram: TAccountMetas[3];
     };
     data: AcknowledgeInstructionData;
 };
@@ -161,10 +194,10 @@ export function parseAcknowledgeInstruction<TProgram extends string, TAccountMet
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedAcknowledgeInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 2) {
+    if (instruction.accounts.length < 4) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 2,
+            expectedAccountMetas: 4,
         });
     }
     let accountIndex = 0;
@@ -175,7 +208,12 @@ export function parseAcknowledgeInstruction<TProgram extends string, TAccountMet
     };
     return {
         programAddress: instruction.programAddress,
-        accounts: { receiver: getNextAccount(), handshake: getNextAccount() },
+        accounts: {
+            receiver: getNextAccount(),
+            handshake: getNextAccount(),
+            eventAuthority: getNextAccount(),
+            selfProgram: getNextAccount(),
+        },
         data: getAcknowledgeInstructionDataDecoder().decode(instruction.data),
     };
 }

@@ -141,7 +141,11 @@ generate-clients: generate-idl-workspace
 	pnpm codama run rust $(ARGS)
 	cargo $(nightly) fmt --manifest-path clients/rust/Cargo.toml
 
-generate-idl-workspace:
+.PHONY: test-codegen
+test-codegen:
+	node --test scripts/event-discriminators.test.mjs
+
+generate-idl-workspace: test-codegen
 	@cargo install --locked --version =${CODAMA_CLI_VERSION} codama-cli
 	@mkdir -p target/codama-idl
 	@$(MAKE) $(addprefix generate-codama-idl-,$(CODAMA_IDL_PACKAGES))

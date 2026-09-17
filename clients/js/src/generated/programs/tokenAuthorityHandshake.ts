@@ -81,6 +81,40 @@ export function identifyTokenAuthorityHandshakeAccount(
     });
 }
 
+export enum TokenAuthorityHandshakeEvent {
+    Proposed,
+    Acknowledged,
+    Executed,
+    Cancelled,
+    Expired,
+    Declined,
+}
+
+export function identifyTokenAuthorityHandshakeEvent(
+    event: { data: ReadonlyUint8Array } | ReadonlyUint8Array,
+): TokenAuthorityHandshakeEvent {
+    const data = 'data' in event ? event.data : event;
+    if (containsBytes(data, new Uint8Array([216, 37, 138, 141, 130, 208, 180, 153]), 0)) {
+        return TokenAuthorityHandshakeEvent.Proposed;
+    }
+    if (containsBytes(data, new Uint8Array([201, 50, 154, 28, 116, 99, 171, 57]), 0)) {
+        return TokenAuthorityHandshakeEvent.Acknowledged;
+    }
+    if (containsBytes(data, new Uint8Array([8, 232, 139, 132, 197, 45, 29, 164]), 0)) {
+        return TokenAuthorityHandshakeEvent.Executed;
+    }
+    if (containsBytes(data, new Uint8Array([136, 23, 42, 65, 143, 233, 234, 46]), 0)) {
+        return TokenAuthorityHandshakeEvent.Cancelled;
+    }
+    if (containsBytes(data, new Uint8Array([197, 227, 104, 103, 133, 50, 207, 161]), 0)) {
+        return TokenAuthorityHandshakeEvent.Expired;
+    }
+    if (containsBytes(data, new Uint8Array([59, 213, 198, 187, 88, 218, 236, 20]), 0)) {
+        return TokenAuthorityHandshakeEvent.Declined;
+    }
+    throw new Error('The provided event could not be identified as a tokenAuthorityHandshake event.');
+}
+
 export enum TokenAuthorityHandshakeInstruction {
     Propose,
     Acknowledge,

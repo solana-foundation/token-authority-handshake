@@ -170,45 +170,74 @@
       {
         "kind": "instructionNode",
         "name": "propose",
+        "optionalAccountStrategy": "programId",
         "accounts": [
           {
             "kind": "instructionAccountNode",
             "name": "currentAuthority",
             "isWritable": false,
-            "isSigner": "either"
+            "isSigner": "either",
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "payer",
             "isWritable": true,
-            "isSigner": true
+            "isSigner": true,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "mint",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "handshake",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "tokenProgram",
             "isWritable": false,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "systemProgram",
             "isWritable": false,
             "isSigner": false,
+            "isOptional": false,
             "defaultValue": {
               "kind": "publicKeyValueNode",
               "publicKey": "11111111111111111111111111111111"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "eventAuthority",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "selfProgram",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
             }
           }
         ],
@@ -254,6 +283,7 @@
             "name": "receiver",
             "type": {
               "kind": "optionTypeNode",
+              "fixed": false,
               "item": {
                 "kind": "publicKeyTypeNode"
               },
@@ -305,18 +335,43 @@
       {
         "kind": "instructionNode",
         "name": "acknowledge",
+        "optionalAccountStrategy": "programId",
         "accounts": [
           {
             "kind": "instructionAccountNode",
             "name": "receiver",
             "isWritable": false,
-            "isSigner": "either"
+            "isSigner": "either",
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "handshake",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "eventAuthority",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "selfProgram",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            }
           }
         ],
         "arguments": [
@@ -370,36 +425,64 @@
       {
         "kind": "instructionNode",
         "name": "execute",
+        "optionalAccountStrategy": "programId",
         "accounts": [
           {
             "kind": "instructionAccountNode",
             "name": "currentAuthority",
             "isWritable": false,
-            "isSigner": "either"
+            "isSigner": "either",
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "mint",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "handshake",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "rentPayer",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "tokenProgram",
             "isWritable": false,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "eventAuthority",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "selfProgram",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            }
           }
         ],
         "arguments": [
@@ -453,36 +536,64 @@
       {
         "kind": "instructionNode",
         "name": "cancel",
+        "optionalAccountStrategy": "programId",
         "accounts": [
           {
             "kind": "instructionAccountNode",
             "name": "currentAuthority",
             "isWritable": false,
-            "isSigner": "either"
+            "isSigner": "either",
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "mint",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "handshake",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "rentPayer",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "tokenProgram",
             "isWritable": false,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "eventAuthority",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "selfProgram",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            }
           }
         ],
         "arguments": [
@@ -527,18 +638,43 @@
       {
         "kind": "instructionNode",
         "name": "expire",
+        "optionalAccountStrategy": "programId",
         "accounts": [
           {
             "kind": "instructionAccountNode",
             "name": "handshake",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "rentPayer",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "eventAuthority",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "selfProgram",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            }
           }
         ],
         "arguments": [
@@ -572,24 +708,50 @@
       {
         "kind": "instructionNode",
         "name": "decline",
+        "optionalAccountStrategy": "programId",
         "accounts": [
           {
             "kind": "instructionAccountNode",
             "name": "receiver",
             "isWritable": false,
-            "isSigner": "either"
+            "isSigner": "either",
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "handshake",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
           },
           {
             "kind": "instructionAccountNode",
             "name": "rentPayer",
             "isWritable": true,
-            "isSigner": false
+            "isSigner": false,
+            "isOptional": false
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "eventAuthority",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            }
+          },
+          {
+            "kind": "instructionAccountNode",
+            "name": "selfProgram",
+            "isWritable": false,
+            "isSigner": false,
+            "isOptional": false,
+            "defaultValue": {
+              "kind": "publicKeyValueNode",
+              "publicKey": "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            }
           }
         ],
         "arguments": [
@@ -641,6 +803,58 @@
         ]
       }
     ],
+    "definedTypes": [
+      {
+        "kind": "definedTypeNode",
+        "name": "eventContext",
+        "type": {
+          "kind": "structTypeNode",
+          "fields": [
+            {
+              "kind": "structFieldTypeNode",
+              "name": "handshake",
+              "type": {
+                "kind": "publicKeyTypeNode"
+              }
+            },
+            {
+              "kind": "structFieldTypeNode",
+              "name": "createdSlot",
+              "type": {
+                "kind": "numberTypeNode",
+                "format": "u64",
+                "endian": "le"
+              }
+            },
+            {
+              "kind": "structFieldTypeNode",
+              "name": "mint",
+              "type": {
+                "kind": "publicKeyTypeNode"
+              }
+            },
+            {
+              "kind": "structFieldTypeNode",
+              "name": "interface",
+              "type": {
+                "kind": "numberTypeNode",
+                "format": "u8",
+                "endian": "le"
+              }
+            },
+            {
+              "kind": "structFieldTypeNode",
+              "name": "rawType",
+              "type": {
+                "kind": "numberTypeNode",
+                "format": "u8",
+                "endian": "le"
+              }
+            }
+          ]
+        }
+      }
+    ],
     "pdas": [
       {
         "kind": "pdaNode",
@@ -680,6 +894,459 @@
               "kind": "numberTypeNode",
               "format": "u8",
               "endian": "le"
+            }
+          }
+        ]
+      }
+    ],
+    "events": [
+      {
+        "kind": "eventNode",
+        "name": "proposed",
+        "data": {
+          "kind": "hiddenPrefixTypeNode",
+          "type": {
+            "kind": "structTypeNode",
+            "fields": [
+              {
+                "kind": "structFieldTypeNode",
+                "name": "context",
+                "type": {
+                  "kind": "definedTypeLinkNode",
+                  "name": "eventContext"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "tokenProgram",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "proposer",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "receiver",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "rentPayer",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "mode",
+                "type": {
+                  "kind": "numberTypeNode",
+                  "format": "u8",
+                  "endian": "le"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "notBefore",
+                "type": {
+                  "kind": "numberTypeNode",
+                  "format": "i64",
+                  "endian": "le"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "expiresAt",
+                "type": {
+                  "kind": "numberTypeNode",
+                  "format": "i64",
+                  "endian": "le"
+                }
+              }
+            ]
+          },
+          "prefix": [
+            {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "fixedSizeTypeNode",
+                "size": 8,
+                "type": {
+                  "kind": "bytesTypeNode"
+                }
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "d8258a8d82d0b499",
+                "encoding": "base16"
+              }
+            }
+          ]
+        },
+        "discriminators": [
+          {
+            "kind": "constantDiscriminatorNode",
+            "offset": 0,
+            "constant": {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "bytesTypeNode"
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "d8258a8d82d0b499",
+                "encoding": "base16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "eventNode",
+        "name": "acknowledged",
+        "data": {
+          "kind": "hiddenPrefixTypeNode",
+          "type": {
+            "kind": "structTypeNode",
+            "fields": [
+              {
+                "kind": "structFieldTypeNode",
+                "name": "context",
+                "type": {
+                  "kind": "definedTypeLinkNode",
+                  "name": "eventContext"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "receiver",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              }
+            ]
+          },
+          "prefix": [
+            {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "fixedSizeTypeNode",
+                "size": 8,
+                "type": {
+                  "kind": "bytesTypeNode"
+                }
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "c9329a1c7463ab39",
+                "encoding": "base16"
+              }
+            }
+          ]
+        },
+        "discriminators": [
+          {
+            "kind": "constantDiscriminatorNode",
+            "offset": 0,
+            "constant": {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "bytesTypeNode"
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "c9329a1c7463ab39",
+                "encoding": "base16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "eventNode",
+        "name": "executed",
+        "data": {
+          "kind": "hiddenPrefixTypeNode",
+          "type": {
+            "kind": "structTypeNode",
+            "fields": [
+              {
+                "kind": "structFieldTypeNode",
+                "name": "context",
+                "type": {
+                  "kind": "definedTypeLinkNode",
+                  "name": "eventContext"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "previousAuthority",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "receiver",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "mode",
+                "type": {
+                  "kind": "numberTypeNode",
+                  "format": "u8",
+                  "endian": "le"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "rentPayer",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              }
+            ]
+          },
+          "prefix": [
+            {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "fixedSizeTypeNode",
+                "size": 8,
+                "type": {
+                  "kind": "bytesTypeNode"
+                }
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "08e88b84c52d1da4",
+                "encoding": "base16"
+              }
+            }
+          ]
+        },
+        "discriminators": [
+          {
+            "kind": "constantDiscriminatorNode",
+            "offset": 0,
+            "constant": {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "bytesTypeNode"
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "08e88b84c52d1da4",
+                "encoding": "base16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "eventNode",
+        "name": "cancelled",
+        "data": {
+          "kind": "hiddenPrefixTypeNode",
+          "type": {
+            "kind": "structTypeNode",
+            "fields": [
+              {
+                "kind": "structFieldTypeNode",
+                "name": "context",
+                "type": {
+                  "kind": "definedTypeLinkNode",
+                  "name": "eventContext"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "cancelledBy",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "rentPayer",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              }
+            ]
+          },
+          "prefix": [
+            {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "fixedSizeTypeNode",
+                "size": 8,
+                "type": {
+                  "kind": "bytesTypeNode"
+                }
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "88172a418fe9ea2e",
+                "encoding": "base16"
+              }
+            }
+          ]
+        },
+        "discriminators": [
+          {
+            "kind": "constantDiscriminatorNode",
+            "offset": 0,
+            "constant": {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "bytesTypeNode"
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "88172a418fe9ea2e",
+                "encoding": "base16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "eventNode",
+        "name": "expired",
+        "data": {
+          "kind": "hiddenPrefixTypeNode",
+          "type": {
+            "kind": "structTypeNode",
+            "fields": [
+              {
+                "kind": "structFieldTypeNode",
+                "name": "context",
+                "type": {
+                  "kind": "definedTypeLinkNode",
+                  "name": "eventContext"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "rentPayer",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              }
+            ]
+          },
+          "prefix": [
+            {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "fixedSizeTypeNode",
+                "size": 8,
+                "type": {
+                  "kind": "bytesTypeNode"
+                }
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "c5e368678532cfa1",
+                "encoding": "base16"
+              }
+            }
+          ]
+        },
+        "discriminators": [
+          {
+            "kind": "constantDiscriminatorNode",
+            "offset": 0,
+            "constant": {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "bytesTypeNode"
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "c5e368678532cfa1",
+                "encoding": "base16"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "kind": "eventNode",
+        "name": "declined",
+        "data": {
+          "kind": "hiddenPrefixTypeNode",
+          "type": {
+            "kind": "structTypeNode",
+            "fields": [
+              {
+                "kind": "structFieldTypeNode",
+                "name": "context",
+                "type": {
+                  "kind": "definedTypeLinkNode",
+                  "name": "eventContext"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "receiver",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              },
+              {
+                "kind": "structFieldTypeNode",
+                "name": "rentPayer",
+                "type": {
+                  "kind": "publicKeyTypeNode"
+                }
+              }
+            ]
+          },
+          "prefix": [
+            {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "fixedSizeTypeNode",
+                "size": 8,
+                "type": {
+                  "kind": "bytesTypeNode"
+                }
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "3bd5c6bb58daec14",
+                "encoding": "base16"
+              }
+            }
+          ]
+        },
+        "discriminators": [
+          {
+            "kind": "constantDiscriminatorNode",
+            "offset": 0,
+            "constant": {
+              "kind": "constantValueNode",
+              "type": {
+                "kind": "bytesTypeNode"
+              },
+              "value": {
+                "kind": "bytesValueNode",
+                "data": "3bd5c6bb58daec14",
+                "encoding": "base16"
+              }
             }
           }
         ]
