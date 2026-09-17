@@ -55,6 +55,9 @@ jobs:
       - name: Test
         run: make test-interface test-program test-clients-rust
 
+      - name: Check CU benchmarks
+        run: make check-bench-program
+
       - uses: actions/upload-artifact@v4
         with:
           name: client-test-programs

@@ -36,6 +36,7 @@ make build-sbf-program        # target/deploy/token_authority_handshake_program.
 make test-interface test-program test-clients-rust
 make generate-clients         # interface -> idl.json -> clients/js and clients/rust
 make test-js-clients-js
+make check-bench-program      # compare measured CU with the committed baseline
 make check-all                # everything CI runs, then fails on a dirty tree
 ```
 
@@ -44,6 +45,19 @@ program tests. It also downloads the official Token-2022 v11.0.0 ELF when missin
 and verifies its SHA-256 on every run. Test ELFs live in `target/deploy`.
 Run `make check-no-std-alloc-program` to check the program's `no_std`
 build; CPI account forwarding uses Pinocchio's allocator and slice-based CPI API.
+
+## Compute-unit benchmarks
+
+Run `make bench-program` to update [the CU baseline](program/benches/compute_units.md)
+and review its diff. `make check-bench-program` compares measurements without
+rewriting it; CI and `make check-all` reject changed values or scenarios. Both
+commands build the SBF program and verify the pinned Token-2022 ELF.
+
+Fixed fixtures cover the five instructions on both token programs, renounce,
+prefunding, multisigs and metadata/group transfers. Each measurement includes
+CPIs but excludes setup; close paths use independent snapshots. These are
+representative instruction costs, not worst-case transaction budgets or
+measurements of outer PDA-caller overhead.
 
 ## Token program test fixtures
 

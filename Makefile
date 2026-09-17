@@ -130,6 +130,11 @@ test-token-cache-config:
 .PHONY: build-test-caller verify-test-token test-token-cache-config
 test-program: build-sbf-program verify-test-token build-test-caller
 test-js-clients-js: build-sbf-program verify-test-token
+bench-program: build-sbf-program verify-test-token
+
+.PHONY: check-bench-program
+check-bench-program: build-sbf-program verify-test-token
+	SBF_OUT_DIR=$(PWD)/target/deploy cargo $(nightly) bench --manifest-path program/Cargo.toml --bench compute_units -- --check
 
 generate-clients: generate-idl-workspace
 	pnpm codama run js $(ARGS)
@@ -151,6 +156,6 @@ generate-codama-idl-%:
 # Everything CI runs, in order, for a local pre-push check.
 check-all: audit format-check-interface format-check-clients-rust format-check-program \
 	clippy-interface clippy-clients-rust clippy-program \
-	build-sbf-program test-interface test-clients-rust test-program bench-program \
+	build-sbf-program test-interface test-clients-rust test-program check-bench-program \
 	generate-clients test-js-clients-js
 	git diff --exit-code -- idl.json clients/js/src/generated clients/rust/src/generated program/benches/compute_units.md
