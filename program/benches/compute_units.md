@@ -7,45 +7,45 @@ Fixtures and coverage: [README](../../README.md#compute-unit-benchmarks).
 
 | Scenario | Instruction | CUs |
 | --- | --- | ---: |
-| SPL Token | Propose | 4753 |
+| SPL Token | Propose | 4751 |
 | SPL Token | Acknowledge | 391 |
-| SPL Token | Execute | 1916 |
-| SPL Token | Cancel | 1763 |
+| SPL Token | Execute | 1917 |
+| SPL Token | Cancel | 1764 |
 | SPL Token | Expire | 377 |
-| SPL Token / renounce | Propose | 4735 |
-| SPL Token / renounce | Execute | 1892 |
-| SPL Token / prefunded 1 lamport | Propose | 7022 |
-| SPL Token / prefunded rent-exempt | Propose | 5865 |
-| SPL Token / 2-of-3 multisig | Propose | 5145 |
-| SPL Token / 2-of-3 multisig | Acknowledge | 602 |
-| SPL Token / 2-of-3 multisig | Execute | 2313 |
-| SPL Token / 2-of-3 multisig | Cancel | 2160 |
-| SPL Token / 11-of-11 multisig | Propose | 7446 |
-| SPL Token / 11-of-11 multisig | Acknowledge | 2072 |
-| SPL Token / 11-of-11 multisig | Execute | 4613 |
-| SPL Token / 11-of-11 multisig | Cancel | 4460 |
-| Token-2022 | Propose | 5600 |
+| SPL Token / renounce | Propose | 4733 |
+| SPL Token / renounce | Execute | 1893 |
+| SPL Token / prefunded 1 lamport | Propose | 7020 |
+| SPL Token / prefunded rent-exempt | Propose | 5863 |
+| SPL Token / 2-of-3 multisig | Propose | 5143 |
+| SPL Token / 2-of-3 multisig | Acknowledge | 604 |
+| SPL Token / 2-of-3 multisig | Execute | 2314 |
+| SPL Token / 2-of-3 multisig | Cancel | 2161 |
+| SPL Token / 11-of-11 multisig | Propose | 7444 |
+| SPL Token / 11-of-11 multisig | Acknowledge | 2074 |
+| SPL Token / 11-of-11 multisig | Execute | 4614 |
+| SPL Token / 11-of-11 multisig | Cancel | 4461 |
+| Token-2022 | Propose | 5599 |
 | Token-2022 | Acknowledge | 391 |
-| Token-2022 | Execute | 2761 |
-| Token-2022 | Cancel | 2608 |
+| Token-2022 | Execute | 2762 |
+| Token-2022 | Cancel | 2609 |
 | Token-2022 | Expire | 377 |
-| Token-2022 / renounce | Propose | 5582 |
-| Token-2022 / renounce | Execute | 2740 |
-| Token-2022 / prefunded 1 lamport | Propose | 7869 |
-| Token-2022 / prefunded rent-exempt | Propose | 6712 |
-| Token-2022 / 2-of-3 multisig | Propose | 6372 |
-| Token-2022 / 2-of-3 multisig | Acknowledge | 604 |
-| Token-2022 / 2-of-3 multisig | Execute | 3538 |
-| Token-2022 / 2-of-3 multisig | Cancel | 3385 |
-| Token-2022 / 11-of-11 multisig | Propose | 10870 |
-| Token-2022 / 11-of-11 multisig | Acknowledge | 2074 |
-| Token-2022 / 11-of-11 multisig | Execute | 8035 |
-| Token-2022 / 11-of-11 multisig | Cancel | 7882 |
-| Token-2022 / metadata | Propose | 7447 |
+| Token-2022 / renounce | Propose | 5581 |
+| Token-2022 / renounce | Execute | 2741 |
+| Token-2022 / prefunded 1 lamport | Propose | 7868 |
+| Token-2022 / prefunded rent-exempt | Propose | 6711 |
+| Token-2022 / 2-of-3 multisig | Propose | 6371 |
+| Token-2022 / 2-of-3 multisig | Acknowledge | 606 |
+| Token-2022 / 2-of-3 multisig | Execute | 3539 |
+| Token-2022 / 2-of-3 multisig | Cancel | 3386 |
+| Token-2022 / 11-of-11 multisig | Propose | 10869 |
+| Token-2022 / 11-of-11 multisig | Acknowledge | 2076 |
+| Token-2022 / 11-of-11 multisig | Execute | 8036 |
+| Token-2022 / 11-of-11 multisig | Cancel | 7883 |
+| Token-2022 / metadata | Propose | 7445 |
 | Token-2022 / metadata | Acknowledge | 391 |
-| Token-2022 / metadata | Execute | 4586 |
-| Token-2022 / metadata | Cancel | 4433 |
-| Token-2022 / group | Propose | 11724 |
+| Token-2022 / metadata | Execute | 4587 |
+| Token-2022 / metadata | Cancel | 4434 |
+| Token-2022 / group | Propose | 11722 |
 | Token-2022 / group | Acknowledge | 391 |
-| Token-2022 / group | Execute | 2863 |
-| Token-2022 / group | Cancel | 2710 |
+| Token-2022 / group | Execute | 2864 |
+| Token-2022 / group | Cancel | 2711 |
