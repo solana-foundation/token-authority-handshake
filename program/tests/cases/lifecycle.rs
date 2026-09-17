@@ -287,8 +287,8 @@ fn metadata_and_group_real_cpi_lifecycle(interface: u8) {
     }
 }
 
-#[test]
-fn close_mint_authority_and_closed_mint_recovery() {
+#[test_matrix([false, true])]
+fn close_mint_authority_and_closed_mint_recovery(decline: bool) {
     let mut s = Scenario::new(TOKEN_2022);
     s.args.raw_type = 6; // AuthorityType::CloseMint.
     s.record = find_handshake_pda(&s.mint, 0, 6).0;
@@ -315,7 +315,77 @@ fn close_mint_authority_and_closed_mint_recovery() {
     s.run(&close_mint, Ok(()));
     assert_eq!(s.account(s.mint).lamports, 0);
     s.assert_rejected(&s.cancel_ix());
-    s.time(NOW + DAY + 1);
-    s.run(&s.expire_ix(), Ok(()));
+    if decline {
+        s.run(&s.decline_ix(), Ok(()));
+    } else {
+        s.time(NOW + DAY + 1);
+        s.run(&s.expire_ix(), Ok(()));
+    }
     assert_eq!(s.account(s.record).lamports, 0);
+}
+
+#[test_matrix([TOKEN, TOKEN_2022])]
+fn decline_stale_authority_and_reject_delayed_refusal(mint_program: Address) {
+    let mut s = Scenario::new(mint_program);
+    s.propose();
+    let stale_decline = s.decline_ix();
+    let next_holder = Address::new_unique();
+    // SetAuthority / MintTokens / Some(next_holder).
+    let mut data = vec![6, 0, 1];
+    data.extend_from_slice(next_holder.as_ref());
+    s.run(
+        &Instruction::new_with_bytes(
+            mint_program,
+            &data,
+            vec![
+                AccountMeta::new(s.mint, false),
+                AccountMeta::new_readonly(s.holder, true),
+            ],
+        ),
+        Ok(()),
+    );
+    let mint_before = s.account(s.mint);
+    s.run(&stale_decline, Ok(()));
+    assert_eq!(s.account(s.mint), mint_before);
+    // A later proposal uses the same PDA and receiver, but a different slot.
+    s.holder = next_holder;
+    s.ctx.mollusk.sysvars.clock.slot = SLOT + 1;
+    s.propose();
+    s.run(&stale_decline, Err(Error::ProposalMismatch.into()));
+    let mut current = s.decline_ix();
+    current.data[1..].copy_from_slice(&(SLOT + 1).to_le_bytes());
+    s.run(&current, Ok(()));
+}
+
+#[test_matrix([false, true])]
+fn first_close_wins_between_decline_and_execute(decline_first: bool) {
+    let s = Scenario::new(TOKEN);
+    s.propose();
+    s.acknowledge();
+    let (first, second) = if decline_first {
+        (s.decline_ix(), s.execute_ix())
+    } else {
+        (s.execute_ix(), s.decline_ix())
+    };
+    s.run(&first, Ok(()));
+    s.run(&second, Err(ProgramError::IllegalOwner));
+    s.run(&s.decline_ix(), Err(ProgramError::IllegalOwner));
+    let expected_holder = if decline_first { s.holder } else { s.receiver };
+    assert_eq!(&s.account(s.mint).data[4..36], expected_holder.as_ref());
+}
+
+#[test_matrix([false, true])]
+fn first_close_wins_between_decline_and_expire(decline_first: bool) {
+    let mut s = Scenario::new(TOKEN);
+    let payer_before = s.account(s.payer).lamports;
+    s.propose();
+    s.time(NOW + DAY + 1);
+    let (first, second) = if decline_first {
+        (s.decline_ix(), s.expire_ix())
+    } else {
+        (s.expire_ix(), s.decline_ix())
+    };
+    s.run(&first, Ok(()));
+    s.run(&second, Err(ProgramError::IllegalOwner));
+    s.assert_closed(payer_before);
 }

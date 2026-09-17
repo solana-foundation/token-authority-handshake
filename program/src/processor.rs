@@ -1,7 +1,7 @@
 use {
     crate::instructions::{
-        acknowledge::process_acknowledge, cancel::process_cancel, execute::process_execute,
-        expire::process_expire, propose::process_propose,
+        acknowledge::process_acknowledge, cancel::process_cancel, decline::process_decline,
+        execute::process_execute, expire::process_expire, propose::process_propose,
     },
     pinocchio::{AccountView, Address, ProgramResult},
     token_authority_handshake_interface::instruction::HandshakeInstruction as Instruction,
@@ -30,5 +30,8 @@ pub fn process_instruction(
         }
         Instruction::Cancel => process_cancel(program_id, accounts),
         Instruction::Expire => process_expire(program_id, accounts),
+        Instruction::Decline { created_slot } => {
+            process_decline(program_id, accounts, created_slot)
+        }
     }
 }

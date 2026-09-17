@@ -6,6 +6,7 @@ import { expect, it } from 'vitest';
 import {
     getAcknowledgeInstruction,
     getCancelInstruction,
+    getDeclineInstruction,
     getExecuteInstruction,
     getExpireInstruction,
     getHandshakeDecoder,
@@ -48,6 +49,7 @@ it('instruction builders match the interface golden bytes', () => {
         ['execute', getExecuteInstruction({ ...accounts, createdSlot })],
         ['cancel', getCancelInstruction(accounts)],
         ['expire', getExpireInstruction(accounts)],
+        ['decline', getDeclineInstruction({ ...accounts, receiver: account, createdSlot })],
     ] as const;
     for (const [name, instruction] of vectors) {
         expect(new Uint8Array(instruction.data), name).toEqual(bytes(name));

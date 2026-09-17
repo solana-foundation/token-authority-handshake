@@ -29,6 +29,7 @@ fn required_signatures_and_record_validation(mint_program: Address) {
     let original = s.account(s.record);
     for instruction in [
         s.acknowledge_ix(),
+        s.decline_ix(),
         s.execute_ix(),
         s.cancel_ix(),
         s.expire_ix(),
@@ -56,6 +57,7 @@ fn malformed_instructions_and_missing_accounts(mint_program: Address) {
     for mut ix in [
         s.propose_ix(),
         s.acknowledge_ix(),
+        s.decline_ix(),
         s.execute_ix(),
         s.cancel_ix(),
         s.expire_ix(),

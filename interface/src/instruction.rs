@@ -63,6 +63,14 @@ pub enum HandshakeInstruction {
         codama(account(name = "rent_payer", writable))
     )]
     Expire,
+    #[cfg_attr(
+        feature = "codama",
+        codama(account(name = "receiver", signer = "either")),
+        codama(account(name = "handshake", writable)),
+        codama(account(name = "rent_payer", writable)),
+        codama(remaining_accounts(argument("multisig_signers"), signer, optional))
+    )]
+    Decline { created_slot: u64 },
 }
 
 impl HandshakeInstruction {

@@ -8,6 +8,7 @@
 
 export * from './acknowledge';
 export * from './cancel';
+export * from './decline';
 export * from './execute';
 export * from './expire';
 export * from './propose';

@@ -11,5 +11,6 @@ extern crate alloc;
 mod entrypoint;
 mod instructions;
 mod processor;
+mod receiver;
 mod record;
 mod token;
