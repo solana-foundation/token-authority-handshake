@@ -32,8 +32,7 @@ struct Handshake {
     acknowledged: u8,      // 0 / 1; Transfer only
     padding: [u8; 2],      // zero
     mint: Pubkey,
-    token_program: Pubkey, // mint.owner at Propose; lets Acknowledge / Decline classify a multisig receiver
-                           // without the mint account, and Execute / Cancel check the token program
+    token_program: Pubkey, // mint.owner at Propose; checked at Execute / Cancel
     proposer: Pubkey,      // holder at Propose; must equal the holder at Execute
     receiver: Pubkey,      // Pubkey::default() for Renounce
     rent_payer: Pubkey,    // receives lamports on close
