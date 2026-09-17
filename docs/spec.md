@@ -215,28 +215,28 @@ Instruction data is a one-byte tag followed by the fields in order; integers are
 
 ## Appendix B. Error codes
 
-Custom program errors, returned as `ProgramError::Custom(code)`.
+Custom program errors use codes 6000–6018, returned as `ProgramError::Custom(code)`, to avoid overlap with the current System and Token program errors. CPI errors propagate unchanged.
 
 | Code | Name | Raised by |
 | --- | --- | --- |
-| 0 | `InvalidInterface` | Propose: `interface ∉ {0, 1, 2}`, or `raw_type ≠ 0` for interfaces 1 and 2 |
-| 1 | `UnsupportedAuthorityType` | Propose: `raw_type` 2 or 3 for interface 0 |
-| 2 | `InvalidTokenProgram` | Propose: mint owner not a token program, or `token_program ≠ mint.owner`, or interfaces 1 and 2 on a legacy mint; Execute, Cancel: `token_program ≠ handshake.token_program` |
-| 3 | `InvalidMint` | Propose: account does not unpack as an initialized Mint |
-| 4 | `InvalidReceiver` | Propose: zero receiver or receiver equal to the current holder |
-| 5 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or transfer `not_before` in the past |
-| 6 | `CoolingPeriodTooShort` | Propose: renounce with `not_before < now + MIN_COOLING` |
-| 7 | `InvalidHandshakeAccount` | Propose: `handshake` is not the PDA; later: wrong size or discriminator, or `mint ≠ handshake.mint` |
-| 8 | `ProposalMismatch` | Acknowledge, Execute: `created_slot` mismatch |
-| 9 | `NotTransfer` | Acknowledge on a renounce |
-| 10 | `AlreadyAcknowledged` | Acknowledge twice |
-| 11 | `NotAcknowledged` | Execute a transfer that was not acknowledged |
-| 12 | `Expired` | Acknowledge, Execute: `now > expires_at` |
-| 13 | `NotExpired` | Expire: `now ≤ expires_at` |
-| 14 | `TooEarly` | Execute: `now < not_before` |
-| 15 | `ProposerMismatch` | Execute: `current_authority ≠ handshake.proposer` |
-| 16 | `RentPayerMismatch` | Execute, Cancel, Expire: `rent_payer ≠ handshake.rent_payer` |
-| 17 | `ReceiverMismatch` | Acknowledge: `receiver ≠ handshake.receiver` |
-| 18 | `InvalidMultisig` | Acknowledge: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
+| 6000 | `InvalidInterface` | Propose: `interface ∉ {0, 1, 2}`, or `raw_type ≠ 0` for interfaces 1 and 2 |
+| 6001 | `UnsupportedAuthorityType` | Propose: `raw_type` 2 or 3 for interface 0 |
+| 6002 | `InvalidTokenProgram` | Propose: mint owner not a token program, or `token_program ≠ mint.owner`, or interfaces 1 and 2 on a legacy mint; Execute, Cancel: `token_program ≠ handshake.token_program` |
+| 6003 | `InvalidMint` | Propose: account does not unpack as an initialized Mint |
+| 6004 | `InvalidReceiver` | Propose: zero receiver or receiver equal to the current holder |
+| 6005 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or transfer `not_before` in the past |
+| 6006 | `CoolingPeriodTooShort` | Propose: renounce with `not_before < now + MIN_COOLING` |
+| 6007 | `InvalidHandshakeAccount` | Propose: `handshake` is not the PDA; later: wrong size or discriminator, or `mint ≠ handshake.mint` |
+| 6008 | `ProposalMismatch` | Acknowledge, Execute: `created_slot` mismatch |
+| 6009 | `NotTransfer` | Acknowledge on a renounce |
+| 6010 | `AlreadyAcknowledged` | Acknowledge twice |
+| 6011 | `NotAcknowledged` | Execute a transfer that was not acknowledged |
+| 6012 | `Expired` | Acknowledge, Execute: `now > expires_at` |
+| 6013 | `NotExpired` | Expire: `now ≤ expires_at` |
+| 6014 | `TooEarly` | Execute: `now < not_before` |
+| 6015 | `ProposerMismatch` | Execute: `current_authority ≠ handshake.proposer` |
+| 6016 | `RentPayerMismatch` | Execute, Cancel, Expire: `rent_payer ≠ handshake.rent_payer` |
+| 6017 | `ReceiverMismatch` | Acknowledge: `receiver ≠ handshake.receiver` |
+| 6018 | `InvalidMultisig` | Acknowledge: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
 
 Standard errors: `MissingRequiredSignature` (payer at Propose; receiver or too few multisig members at Acknowledge), `IllegalOwner` (record not owned by the program), `NotEnoughAccountKeys`, `InvalidInstructionData`. Errors of the token program's authority-update CPI (for example `OwnerMismatch`) propagate unchanged.

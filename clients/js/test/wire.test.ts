@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 
-import { createNoopSigner, getAddressDecoder } from '@solana/kit';
+import { createNoopSigner, getAddressDecoder, SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM, SolanaError } from '@solana/kit';
 import { expect, it } from 'vitest';
 
 import {
@@ -11,8 +11,12 @@ import {
     getHandshakeDecoder,
     getHandshakeEncoder,
     getProposeInstruction,
+    isTokenAuthorityHandshakeError,
     MAX_WINDOW,
     MIN_COOLING,
+    TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_INTERFACE,
+    TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_RECEIVER,
+    TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 } from '../src';
 
 // The interface and Rust client read these same frozen examples.
@@ -74,4 +78,18 @@ it('the Handshake codec matches the interface golden bytes', () => {
 it('window constants match the shared contract', () => {
     expect(MAX_WINDOW).toBe(BigInt(fixtures.max_window));
     expect(MIN_COOLING).toBe(BigInt(fixtures.min_cooling));
+});
+
+it('distinguishes handshake errors from propagated System and Token errors', () => {
+    // RPC identifies the outer instruction even when its CPI failed.
+    const transaction = { instructions: [{ programAddress: TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS }] };
+    for (const [cpiCode, handshakeCode, ownCode] of [
+        [0, TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_INTERFACE, 6000], // System: AccountAlreadyInUse.
+        [4, TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_RECEIVER, 6004], // Token: OwnerMismatch.
+    ] as const) {
+        const cpiError = new SolanaError(SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM, { index: 0, code: cpiCode });
+        const ownError = new SolanaError(SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM, { index: 0, code: ownCode });
+        expect(isTokenAuthorityHandshakeError(cpiError, transaction, handshakeCode)).toBe(false);
+        expect(isTokenAuthorityHandshakeError(ownError, transaction, handshakeCode)).toBe(true);
+    }
 });
