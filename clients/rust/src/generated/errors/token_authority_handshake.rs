@@ -9,63 +9,66 @@ use {num_derive::FromPrimitive, thiserror::Error};
 
 #[derive(Clone, Debug, Eq, Error, FromPrimitive, PartialEq)]
 pub enum TokenAuthorityHandshakeError {
-    /// 0 - Invalid interface or raw type
+    /// 6000 - Invalid interface or raw type
     #[error("Invalid interface or raw type")]
-    InvalidInterface = 0x0,
-    /// 1 - Token-account authorities are not supported
+    InvalidInterface = 0x1770,
+    /// 6001 - Token-account authorities are not supported
     #[error("Token-account authorities are not supported")]
-    UnsupportedAuthorityType = 0x1,
-    /// 2 - Invalid token program
+    UnsupportedAuthorityType = 0x1771,
+    /// 6002 - Invalid token program
     #[error("Invalid token program")]
-    InvalidTokenProgram = 0x2,
-    /// 3 - Invalid or uninitialized mint
+    InvalidTokenProgram = 0x1772,
+    /// 6003 - Invalid or uninitialized mint
     #[error("Invalid or uninitialized mint")]
-    InvalidMint = 0x3,
-    /// 4 - Receiver is zero or the current holder
+    InvalidMint = 0x1773,
+    /// 6004 - Receiver is zero or the current holder
     #[error("Receiver is zero or the current holder")]
-    InvalidReceiver = 0x4,
-    /// 5 - Invalid proposal window
+    InvalidReceiver = 0x1774,
+    /// 6005 - Invalid proposal window
     #[error("Invalid proposal window")]
-    InvalidWindow = 0x5,
-    /// 6 - Renounce cooling period is too short
+    InvalidWindow = 0x1775,
+    /// 6006 - Renounce cooling period is too short
     #[error("Renounce cooling period is too short")]
-    CoolingPeriodTooShort = 0x6,
-    /// 7 - Invalid handshake account
+    CoolingPeriodTooShort = 0x1776,
+    /// 6007 - Invalid handshake account
     #[error("Invalid handshake account")]
-    InvalidHandshakeAccount = 0x7,
-    /// 8 - Proposal creation slot does not match
+    InvalidHandshakeAccount = 0x1777,
+    /// 6008 - Proposal creation slot does not match
     #[error("Proposal creation slot does not match")]
-    ProposalMismatch = 0x8,
-    /// 9 - Proposal is not a transfer
+    ProposalMismatch = 0x1778,
+    /// 6009 - Proposal is not a transfer
     #[error("Proposal is not a transfer")]
-    NotTransfer = 0x9,
-    /// 10 - Proposal is already acknowledged
+    NotTransfer = 0x1779,
+    /// 6010 - Proposal is already acknowledged
     #[error("Proposal is already acknowledged")]
-    AlreadyAcknowledged = 0xA,
-    /// 11 - Proposal is not acknowledged
+    AlreadyAcknowledged = 0x177A,
+    /// 6011 - Proposal is not acknowledged
     #[error("Proposal is not acknowledged")]
-    NotAcknowledged = 0xB,
-    /// 12 - Proposal has expired
+    NotAcknowledged = 0x177B,
+    /// 6012 - Proposal has expired
     #[error("Proposal has expired")]
-    Expired = 0xC,
-    /// 13 - Proposal has not expired
+    Expired = 0x177C,
+    /// 6013 - Proposal has not expired
     #[error("Proposal has not expired")]
-    NotExpired = 0xD,
-    /// 14 - Execution window has not started
+    NotExpired = 0x177D,
+    /// 6014 - Execution window has not started
     #[error("Execution window has not started")]
-    TooEarly = 0xE,
-    /// 15 - Current authority does not match proposer
+    TooEarly = 0x177E,
+    /// 6015 - Current authority does not match proposer
     #[error("Current authority does not match proposer")]
-    ProposerMismatch = 0xF,
-    /// 16 - Rent payer does not match the record
+    ProposerMismatch = 0x177F,
+    /// 6016 - Rent payer does not match the record
     #[error("Rent payer does not match the record")]
-    RentPayerMismatch = 0x10,
-    /// 17 - Receiver does not match the record
+    RentPayerMismatch = 0x1780,
+    /// 6017 - Receiver does not match the record
     #[error("Receiver does not match the record")]
-    ReceiverMismatch = 0x11,
-    /// 18 - Invalid or unsupported receiver multisig
+    ReceiverMismatch = 0x1781,
+    /// 6018 - Invalid or unsupported receiver multisig
     #[error("Invalid or unsupported receiver multisig")]
-    InvalidMultisig = 0x12,
+    InvalidMultisig = 0x1782,
+    /// 6019 - Proposal already exists
+    #[error("Proposal already exists")]
+    ProposalExists = 0x1783,
 }
 
 impl From<TokenAuthorityHandshakeError> for solana_program_error::ProgramError {

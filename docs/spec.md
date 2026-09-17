@@ -164,7 +164,7 @@ Record validation on every instruction after Propose: the record must be owned b
 - `SetAuthority` does not compare `new_authority` with the current value; a no-op update succeeds. Used by the holder proof in Propose and Cancel. Verified for all mint branches. `process_set_authority` tries to unpack the account as a token Account before Mint; the program therefore checks the Mint type itself (Propose step 1).
 - `validate_owner` for a non-multisig authority checks `is_signer` and key equality; a PDA signing via `invoke_signed` passes. For a multisig it requires an account of `Multisig::LEN` owned by SPL Token or Token-2022 and counts member signatures among the remaining accounts by position, requiring at least `m`.
 - Multisig layout (355 bytes): `m: u8`, `n: u8`, `is_initialized: u8`, `signers: [Pubkey; 11]`. Members are `signers[..n]`.
-- Interfaces 1 and 2 (`UpdateAuthority` in the token-metadata processor, `UpdateGroupAuthority` in the token-group processor): accounts `[mint, update_authority]`; the metadata / group account is the mint itself. `check_update_authority` requires `update_authority.is_signer` and key equality; no multisig support. A cleared update authority is final (`ImmutableMetadata`, `ImmutableGroup`). Neither processor compares `new_authority` with the current value, so a no-op update succeeds; to be confirmed by a test against the Token-2022 ELF before audit. `new_authority` is encoded as `OptionalNonZeroPubkey` (`None` = zero pubkey), not `COption` as in `SetAuthority`. Discriminators: `update_the_authority` = `[215, 228, 166, 228, 84, 100, 86, 123]`, `update_group_authority` = `[67, 150, 244, 200, 81, 37, 35, 55]`.
+- Interfaces 1 and 2 (`UpdateAuthority` in the token-metadata processor, `UpdateGroupAuthority` in the token-group processor): accounts `[mint, update_authority]`; the metadata / group account is the mint itself. `check_update_authority` requires `update_authority.is_signer` and key equality; no multisig support. A cleared update authority is final (`ImmutableMetadata`, `ImmutableGroup`). Neither processor compares `new_authority` with the current value, so a no-op update succeeds; to be confirmed by a test against the Token-2022 ELF before audit. `new_authority` is encoded as `OptionalNonZeroPubkey` (`None` = zero pubkey), not `COption` as in `SetAuthority`. Discriminators: `update_the_authority` = `[215, 228, 166, 228, 84, 100, 86, 123]`, `update_group_authority` = `[161, 105, 88, 1, 237, 221, 216, 203]`.
 - Both program IDs are stable across implementation changes (p-token lands on the same address via feature gate). Legacy SPL Token `SetAuthority` has the same layout and the same `validate_owner` semantics; its mint authority types are MintTokens and FreezeAccount only.
 
 Compatibility contract: the items above are behavior of an upgradeable program that an immutable program depends on. We ask SF / Anza to acknowledge them as a contract (ideally a no-op `SetAuthority` test in the token-2022 repository).
@@ -215,28 +215,29 @@ Instruction data is a one-byte tag followed by the fields in order; integers are
 
 ## Appendix B. Error codes
 
-Custom program errors, returned as `ProgramError::Custom(code)`.
+Custom program errors use codes 6000–6019, returned as `ProgramError::Custom(code)`, to avoid overlap with the current System and Token program errors. CPI errors propagate unchanged.
 
 | Code | Name | Raised by |
 | --- | --- | --- |
-| 0 | `InvalidInterface` | Propose: `interface ∉ {0, 1, 2}`, or `raw_type ≠ 0` for interfaces 1 and 2 |
-| 1 | `UnsupportedAuthorityType` | Propose: `raw_type` 2 or 3 for interface 0 |
-| 2 | `InvalidTokenProgram` | Propose: mint owner not a token program, or `token_program ≠ mint.owner`, or interfaces 1 and 2 on a legacy mint; Execute, Cancel: `token_program ≠ handshake.token_program` |
-| 3 | `InvalidMint` | Propose: account does not unpack as an initialized Mint |
-| 4 | `InvalidReceiver` | Propose: zero receiver or receiver equal to the current holder |
-| 5 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or transfer `not_before` in the past |
-| 6 | `CoolingPeriodTooShort` | Propose: renounce with `not_before < now + MIN_COOLING` |
-| 7 | `InvalidHandshakeAccount` | Propose: `handshake` is not the PDA; later: wrong size or discriminator, or `mint ≠ handshake.mint` |
-| 8 | `ProposalMismatch` | Acknowledge, Execute: `created_slot` mismatch |
-| 9 | `NotTransfer` | Acknowledge on a renounce |
-| 10 | `AlreadyAcknowledged` | Acknowledge twice |
-| 11 | `NotAcknowledged` | Execute a transfer that was not acknowledged |
-| 12 | `Expired` | Acknowledge, Execute: `now > expires_at` |
-| 13 | `NotExpired` | Expire: `now ≤ expires_at` |
-| 14 | `TooEarly` | Execute: `now < not_before` |
-| 15 | `ProposerMismatch` | Execute: `current_authority ≠ handshake.proposer` |
-| 16 | `RentPayerMismatch` | Execute, Cancel, Expire: `rent_payer ≠ handshake.rent_payer` |
-| 17 | `ReceiverMismatch` | Acknowledge: `receiver ≠ handshake.receiver` |
-| 18 | `InvalidMultisig` | Acknowledge: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
+| 6000 | `InvalidInterface` | Propose: `interface ∉ {0, 1, 2}`, or `raw_type ≠ 0` for interfaces 1 and 2 |
+| 6001 | `UnsupportedAuthorityType` | Propose: `raw_type` 2 or 3 for interface 0 |
+| 6002 | `InvalidTokenProgram` | Propose: mint owner not a token program, or `token_program ≠ mint.owner`, or interfaces 1 and 2 on a legacy mint; Execute, Cancel: `token_program ≠ handshake.token_program` |
+| 6003 | `InvalidMint` | Propose: account does not unpack as an initialized Mint |
+| 6004 | `InvalidReceiver` | Propose: zero receiver or receiver equal to the current holder |
+| 6005 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or transfer `not_before` in the past |
+| 6006 | `CoolingPeriodTooShort` | Propose: renounce with `not_before < now + MIN_COOLING` |
+| 6007 | `InvalidHandshakeAccount` | Propose: `handshake` is not the PDA; later: wrong size or discriminator, or `mint ≠ handshake.mint` |
+| 6008 | `ProposalMismatch` | Acknowledge, Execute: `created_slot` mismatch |
+| 6009 | `NotTransfer` | Acknowledge on a renounce |
+| 6010 | `AlreadyAcknowledged` | Acknowledge twice |
+| 6011 | `NotAcknowledged` | Execute a transfer that was not acknowledged |
+| 6012 | `Expired` | Acknowledge, Execute: `now > expires_at` |
+| 6013 | `NotExpired` | Expire: `now ≤ expires_at` |
+| 6014 | `TooEarly` | Execute: `now < not_before` |
+| 6015 | `ProposerMismatch` | Execute: `current_authority ≠ handshake.proposer` |
+| 6016 | `RentPayerMismatch` | Execute, Cancel, Expire: `rent_payer ≠ handshake.rent_payer` |
+| 6017 | `ReceiverMismatch` | Acknowledge: `receiver ≠ handshake.receiver` |
+| 6018 | `InvalidMultisig` | Acknowledge: multisig not initialized, `m`/`n` out of range, or multisig receiver for interfaces 1 and 2 |
+| 6019 | `ProposalExists` | Propose: the handshake PDA already has nonempty account data |
 
 Standard errors: `MissingRequiredSignature` (payer at Propose; receiver or too few multisig members at Acknowledge), `IllegalOwner` (record not owned by the program), `NotEnoughAccountKeys`, `InvalidInstructionData`. Errors of the token program's authority-update CPI (for example `OwnerMismatch`) propagate unchanged.

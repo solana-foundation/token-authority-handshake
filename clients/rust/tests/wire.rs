@@ -117,3 +117,15 @@ fn window_constants_match_shared_contract() {
     assert_eq!(MAX_WINDOW, values["max_window"].as_i64().unwrap());
     assert_eq!(MIN_COOLING, values["min_cooling"].as_i64().unwrap());
 }
+
+#[test]
+fn duplicate_proposal_error_decodes_by_name() {
+    use {
+        num_traits::FromPrimitive, solana_program_error::ProgramError,
+        token_authority_handshake_client::errors::TokenAuthorityHandshakeError,
+    };
+    let error = TokenAuthorityHandshakeError::from_u32(6019).unwrap();
+    assert_eq!(error, TokenAuthorityHandshakeError::ProposalExists);
+    assert_eq!(error.to_string(), "Proposal already exists");
+    assert_eq!(ProgramError::from(error), ProgramError::Custom(6019));
+}

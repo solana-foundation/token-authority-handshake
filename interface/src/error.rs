@@ -7,67 +7,69 @@ use solana_program_error::ProgramError;
 #[cfg_attr(feature = "codama", derive(codama_macros::CodamaErrors))]
 pub enum HandshakeError {
     #[cfg_attr(feature = "codama", codama(error("Invalid interface or raw type")))]
-    InvalidInterface = 0,
+    InvalidInterface = 6000,
     #[cfg_attr(
         feature = "codama",
         codama(error("Token-account authorities are not supported"))
     )]
-    UnsupportedAuthorityType = 1,
+    UnsupportedAuthorityType = 6001,
     #[cfg_attr(feature = "codama", codama(error("Invalid token program")))]
-    InvalidTokenProgram = 2,
+    InvalidTokenProgram = 6002,
     #[cfg_attr(feature = "codama", codama(error("Invalid or uninitialized mint")))]
-    InvalidMint = 3,
+    InvalidMint = 6003,
     #[cfg_attr(
         feature = "codama",
         codama(error("Receiver is zero or the current holder"))
     )]
-    InvalidReceiver = 4,
+    InvalidReceiver = 6004,
     #[cfg_attr(feature = "codama", codama(error("Invalid proposal window")))]
-    InvalidWindow = 5,
+    InvalidWindow = 6005,
     #[cfg_attr(
         feature = "codama",
         codama(error("Renounce cooling period is too short"))
     )]
-    CoolingPeriodTooShort = 6,
+    CoolingPeriodTooShort = 6006,
     #[cfg_attr(feature = "codama", codama(error("Invalid handshake account")))]
-    InvalidHandshakeAccount = 7,
+    InvalidHandshakeAccount = 6007,
     #[cfg_attr(
         feature = "codama",
         codama(error("Proposal creation slot does not match"))
     )]
-    ProposalMismatch = 8,
+    ProposalMismatch = 6008,
     #[cfg_attr(feature = "codama", codama(error("Proposal is not a transfer")))]
-    NotTransfer = 9,
+    NotTransfer = 6009,
     #[cfg_attr(feature = "codama", codama(error("Proposal is already acknowledged")))]
-    AlreadyAcknowledged = 10,
+    AlreadyAcknowledged = 6010,
     #[cfg_attr(feature = "codama", codama(error("Proposal is not acknowledged")))]
-    NotAcknowledged = 11,
+    NotAcknowledged = 6011,
     #[cfg_attr(feature = "codama", codama(error("Proposal has expired")))]
-    Expired = 12,
+    Expired = 6012,
     #[cfg_attr(feature = "codama", codama(error("Proposal has not expired")))]
-    NotExpired = 13,
+    NotExpired = 6013,
     #[cfg_attr(feature = "codama", codama(error("Execution window has not started")))]
-    TooEarly = 14,
+    TooEarly = 6014,
     #[cfg_attr(
         feature = "codama",
         codama(error("Current authority does not match proposer"))
     )]
-    ProposerMismatch = 15,
+    ProposerMismatch = 6015,
     #[cfg_attr(
         feature = "codama",
         codama(error("Rent payer does not match the record"))
     )]
-    RentPayerMismatch = 16,
+    RentPayerMismatch = 6016,
     #[cfg_attr(
         feature = "codama",
         codama(error("Receiver does not match the record"))
     )]
-    ReceiverMismatch = 17,
+    ReceiverMismatch = 6017,
     #[cfg_attr(
         feature = "codama",
         codama(error("Invalid or unsupported receiver multisig"))
     )]
-    InvalidMultisig = 18,
+    InvalidMultisig = 6018,
+    #[cfg_attr(feature = "codama", codama(error("Proposal already exists")))]
+    ProposalExists = 6019,
 }
 
 impl From<HandshakeError> for ProgramError {

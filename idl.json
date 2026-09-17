@@ -618,116 +618,122 @@
       {
         "kind": "errorNode",
         "name": "invalidInterface",
-        "code": 0,
+        "code": 6000,
         "message": "Invalid interface or raw type"
       },
       {
         "kind": "errorNode",
         "name": "unsupportedAuthorityType",
-        "code": 1,
+        "code": 6001,
         "message": "Token-account authorities are not supported"
       },
       {
         "kind": "errorNode",
         "name": "invalidTokenProgram",
-        "code": 2,
+        "code": 6002,
         "message": "Invalid token program"
       },
       {
         "kind": "errorNode",
         "name": "invalidMint",
-        "code": 3,
+        "code": 6003,
         "message": "Invalid or uninitialized mint"
       },
       {
         "kind": "errorNode",
         "name": "invalidReceiver",
-        "code": 4,
+        "code": 6004,
         "message": "Receiver is zero or the current holder"
       },
       {
         "kind": "errorNode",
         "name": "invalidWindow",
-        "code": 5,
+        "code": 6005,
         "message": "Invalid proposal window"
       },
       {
         "kind": "errorNode",
         "name": "coolingPeriodTooShort",
-        "code": 6,
+        "code": 6006,
         "message": "Renounce cooling period is too short"
       },
       {
         "kind": "errorNode",
         "name": "invalidHandshakeAccount",
-        "code": 7,
+        "code": 6007,
         "message": "Invalid handshake account"
       },
       {
         "kind": "errorNode",
         "name": "proposalMismatch",
-        "code": 8,
+        "code": 6008,
         "message": "Proposal creation slot does not match"
       },
       {
         "kind": "errorNode",
         "name": "notTransfer",
-        "code": 9,
+        "code": 6009,
         "message": "Proposal is not a transfer"
       },
       {
         "kind": "errorNode",
         "name": "alreadyAcknowledged",
-        "code": 10,
+        "code": 6010,
         "message": "Proposal is already acknowledged"
       },
       {
         "kind": "errorNode",
         "name": "notAcknowledged",
-        "code": 11,
+        "code": 6011,
         "message": "Proposal is not acknowledged"
       },
       {
         "kind": "errorNode",
         "name": "expired",
-        "code": 12,
+        "code": 6012,
         "message": "Proposal has expired"
       },
       {
         "kind": "errorNode",
         "name": "notExpired",
-        "code": 13,
+        "code": 6013,
         "message": "Proposal has not expired"
       },
       {
         "kind": "errorNode",
         "name": "tooEarly",
-        "code": 14,
+        "code": 6014,
         "message": "Execution window has not started"
       },
       {
         "kind": "errorNode",
         "name": "proposerMismatch",
-        "code": 15,
+        "code": 6015,
         "message": "Current authority does not match proposer"
       },
       {
         "kind": "errorNode",
         "name": "rentPayerMismatch",
-        "code": 16,
+        "code": 6016,
         "message": "Rent payer does not match the record"
       },
       {
         "kind": "errorNode",
         "name": "receiverMismatch",
-        "code": 17,
+        "code": 6017,
         "message": "Receiver does not match the record"
       },
       {
         "kind": "errorNode",
         "name": "invalidMultisig",
-        "code": 18,
+        "code": 6018,
         "message": "Invalid or unsupported receiver multisig"
+      },
+      {
+        "kind": "errorNode",
+        "name": "proposalExists",
+        "code": 6019,
+        "message": "Proposal already exists"
       }
     ]
   }

@@ -19,7 +19,7 @@ workspace = true
 
 [dependencies]
 token-authority-handshake-interface = { workspace = true }
-pinocchio = { workspace = true, features = ["cpi"] }
+pinocchio = { workspace = true, features = ["cpi", "alloc"] }
 pinocchio-system = { workspace = true }
 wincode = { workspace = true }
 
@@ -29,6 +29,7 @@ wincode = { workspace = true }
 token-authority-handshake-interface = { workspace = true, features = ["curve25519"] }
 
 [dev-dependencies]
+token-authority-handshake-client = { workspace = true }
 mollusk-svm = { workspace = true, features = ["inner-instructions"] }
 mollusk-svm-bencher = { workspace = true }
 mollusk-svm-programs-token = { workspace = true }
@@ -39,6 +40,7 @@ solana-program-error = { workspace = true }
 solana-rent = { workspace = true }
 solana-sdk-ids = { workspace = true }
 solana-system-interface = { workspace = true }
+spl-token-interface = "=2.0.0"
 test-case = { workspace = true }
 
 [[bench]]
