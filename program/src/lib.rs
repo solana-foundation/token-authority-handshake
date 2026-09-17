@@ -8,12 +8,8 @@
 
 extern crate alloc;
 
-mod acknowledge;
-mod cancel;
 mod entrypoint;
-mod execute;
-mod expire;
+mod instructions;
 mod processor;
-mod propose;
 mod record;
 mod token;

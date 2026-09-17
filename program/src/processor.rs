@@ -1,5 +1,5 @@
 use {
-    crate::{
+    crate::instructions::{
         acknowledge::process_acknowledge, cancel::process_cancel, execute::process_execute,
         expire::process_expire, propose::process_propose,
     },
