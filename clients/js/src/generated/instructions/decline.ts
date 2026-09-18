@@ -47,6 +47,8 @@ export type DeclineInstruction<
     TAccountReceiver extends string | AccountMeta<string> = string,
     TAccountHandshake extends string | AccountMeta<string> = string,
     TAccountRentPayer extends string | AccountMeta<string> = string,
+    TAccountEventAuthority extends string | AccountMeta<string> = 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N',
+    TAccountSelfProgram extends string | AccountMeta<string> = 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X',
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -55,6 +57,8 @@ export type DeclineInstruction<
             TAccountReceiver extends string ? ReadonlyAccount<TAccountReceiver> : TAccountReceiver,
             TAccountHandshake extends string ? WritableAccount<TAccountHandshake> : TAccountHandshake,
             TAccountRentPayer extends string ? WritableAccount<TAccountRentPayer> : TAccountRentPayer,
+            TAccountEventAuthority extends string ? ReadonlyAccount<TAccountEventAuthority> : TAccountEventAuthority,
+            TAccountSelfProgram extends string ? ReadonlyAccount<TAccountSelfProgram> : TAccountSelfProgram,
             ...TRemainingAccounts,
         ]
     >;
@@ -88,10 +92,14 @@ export type DeclineInput<
     TAccountReceiver extends string = string,
     TAccountHandshake extends string = string,
     TAccountRentPayer extends string = string,
+    TAccountEventAuthority extends string = string,
+    TAccountSelfProgram extends string = string,
 > = {
     receiver: Address<TAccountReceiver> | TransactionSigner<TAccountReceiver>;
     handshake: Address<TAccountHandshake>;
     rentPayer: Address<TAccountRentPayer>;
+    eventAuthority?: Address<TAccountEventAuthority>;
+    selfProgram?: Address<TAccountSelfProgram>;
     createdSlot: DeclineInstructionDataArgs['createdSlot'];
     multisigSigners?: Array<TransactionSigner>;
 };
@@ -100,9 +108,17 @@ export function getDeclineInstruction<
     TAccountReceiver extends string,
     TAccountHandshake extends string,
     TAccountRentPayer extends string,
+    TAccountEventAuthority extends string,
+    TAccountSelfProgram extends string,
     TProgramAddress extends Address = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 >(
-    input: DeclineInput<TAccountReceiver, TAccountHandshake, TAccountRentPayer>,
+    input: DeclineInput<
+        TAccountReceiver,
+        TAccountHandshake,
+        TAccountRentPayer,
+        TAccountEventAuthority,
+        TAccountSelfProgram
+    >,
     config?: { programAddress?: TProgramAddress },
 ): DeclineInstruction<
     TProgramAddress,
@@ -110,7 +126,9 @@ export function getDeclineInstruction<
         ? ReadonlySignerAccount<TAccountReceiver> & AccountSignerMeta<TAccountReceiver>
         : TAccountReceiver,
     TAccountHandshake,
-    TAccountRentPayer
+    TAccountRentPayer,
+    TAccountEventAuthority,
+    TAccountSelfProgram
 > {
     // Program address.
     const programAddress = config?.programAddress ?? TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS;
@@ -120,11 +138,23 @@ export function getDeclineInstruction<
         receiver: { value: input.receiver ?? null, isWritable: false },
         handshake: { value: input.handshake ?? null, isWritable: true },
         rentPayer: { value: input.rentPayer ?? null, isWritable: true },
+        eventAuthority: { value: input.eventAuthority ?? null, isWritable: false },
+        selfProgram: { value: input.selfProgram ?? null, isWritable: false },
     };
     const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>;
 
     // Original args.
     const args = { ...input };
+
+    // Resolve default values.
+    if (!accounts.eventAuthority.value) {
+        accounts.eventAuthority.value =
+            'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N' as Address<'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'>;
+    }
+    if (!accounts.selfProgram.value) {
+        accounts.selfProgram.value =
+            'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
+    }
 
     // Remaining accounts.
     const remainingAccounts: AccountMeta[] = (args.multisigSigners ?? []).map(signer => ({
@@ -139,6 +169,8 @@ export function getDeclineInstruction<
             getAccountMeta('receiver', accounts.receiver),
             getAccountMeta('handshake', accounts.handshake),
             getAccountMeta('rentPayer', accounts.rentPayer),
+            getAccountMeta('eventAuthority', accounts.eventAuthority),
+            getAccountMeta('selfProgram', accounts.selfProgram),
             ...remainingAccounts,
         ],
         data: getDeclineInstructionDataEncoder().encode(args as DeclineInstructionDataArgs),
@@ -149,7 +181,9 @@ export function getDeclineInstruction<
             ? ReadonlySignerAccount<TAccountReceiver> & AccountSignerMeta<TAccountReceiver>
             : TAccountReceiver,
         TAccountHandshake,
-        TAccountRentPayer
+        TAccountRentPayer,
+        TAccountEventAuthority,
+        TAccountSelfProgram
     >);
 }
 
@@ -162,6 +196,8 @@ export type ParsedDeclineInstruction<
         receiver: TAccountMetas[0];
         handshake: TAccountMetas[1];
         rentPayer: TAccountMetas[2];
+        eventAuthority: TAccountMetas[3];
+        selfProgram: TAccountMetas[4];
     };
     data: DeclineInstructionData;
 };
@@ -171,10 +207,10 @@ export function parseDeclineInstruction<TProgram extends string, TAccountMetas e
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedDeclineInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 3) {
+    if (instruction.accounts.length < 5) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 3,
+            expectedAccountMetas: 5,
         });
     }
     let accountIndex = 0;
@@ -185,7 +221,13 @@ export function parseDeclineInstruction<TProgram extends string, TAccountMetas e
     };
     return {
         programAddress: instruction.programAddress,
-        accounts: { receiver: getNextAccount(), handshake: getNextAccount(), rentPayer: getNextAccount() },
+        accounts: {
+            receiver: getNextAccount(),
+            handshake: getNextAccount(),
+            rentPayer: getNextAccount(),
+            eventAuthority: getNextAccount(),
+            selfProgram: getNextAccount(),
+        },
         data: getDeclineInstructionDataDecoder().decode(instruction.data),
     };
 }

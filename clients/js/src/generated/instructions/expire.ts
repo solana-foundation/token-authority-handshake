@@ -23,6 +23,7 @@ import {
     type Instruction,
     type InstructionWithAccounts,
     type InstructionWithData,
+    type ReadonlyAccount,
     type ReadonlyUint8Array,
     type WritableAccount,
 } from '@solana/kit';
@@ -39,6 +40,8 @@ export type ExpireInstruction<
     TProgram extends string = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
     TAccountHandshake extends string | AccountMeta<string> = string,
     TAccountRentPayer extends string | AccountMeta<string> = string,
+    TAccountEventAuthority extends string | AccountMeta<string> = 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N',
+    TAccountSelfProgram extends string | AccountMeta<string> = 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X',
     TRemainingAccounts extends readonly AccountMeta<string>[] = [],
 > = Instruction<TProgram> &
     InstructionWithData<ReadonlyUint8Array> &
@@ -46,6 +49,8 @@ export type ExpireInstruction<
         [
             TAccountHandshake extends string ? WritableAccount<TAccountHandshake> : TAccountHandshake,
             TAccountRentPayer extends string ? WritableAccount<TAccountRentPayer> : TAccountRentPayer,
+            TAccountEventAuthority extends string ? ReadonlyAccount<TAccountEventAuthority> : TAccountEventAuthority,
+            TAccountSelfProgram extends string ? ReadonlyAccount<TAccountSelfProgram> : TAccountSelfProgram,
             ...TRemainingAccounts,
         ]
     >;
@@ -69,19 +74,34 @@ export function getExpireInstructionDataCodec(): FixedSizeCodec<ExpireInstructio
     return combineCodec(getExpireInstructionDataEncoder(), getExpireInstructionDataDecoder());
 }
 
-export type ExpireInput<TAccountHandshake extends string = string, TAccountRentPayer extends string = string> = {
+export type ExpireInput<
+    TAccountHandshake extends string = string,
+    TAccountRentPayer extends string = string,
+    TAccountEventAuthority extends string = string,
+    TAccountSelfProgram extends string = string,
+> = {
     handshake: Address<TAccountHandshake>;
     rentPayer: Address<TAccountRentPayer>;
+    eventAuthority?: Address<TAccountEventAuthority>;
+    selfProgram?: Address<TAccountSelfProgram>;
 };
 
 export function getExpireInstruction<
     TAccountHandshake extends string,
     TAccountRentPayer extends string,
+    TAccountEventAuthority extends string,
+    TAccountSelfProgram extends string,
     TProgramAddress extends Address = typeof TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 >(
-    input: ExpireInput<TAccountHandshake, TAccountRentPayer>,
+    input: ExpireInput<TAccountHandshake, TAccountRentPayer, TAccountEventAuthority, TAccountSelfProgram>,
     config?: { programAddress?: TProgramAddress },
-): ExpireInstruction<TProgramAddress, TAccountHandshake, TAccountRentPayer> {
+): ExpireInstruction<
+    TProgramAddress,
+    TAccountHandshake,
+    TAccountRentPayer,
+    TAccountEventAuthority,
+    TAccountSelfProgram
+> {
     // Program address.
     const programAddress = config?.programAddress ?? TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS;
 
@@ -89,15 +109,38 @@ export function getExpireInstruction<
     const originalAccounts = {
         handshake: { value: input.handshake ?? null, isWritable: true },
         rentPayer: { value: input.rentPayer ?? null, isWritable: true },
+        eventAuthority: { value: input.eventAuthority ?? null, isWritable: false },
+        selfProgram: { value: input.selfProgram ?? null, isWritable: false },
     };
     const accounts = originalAccounts as Record<keyof typeof originalAccounts, ResolvedInstructionAccount>;
 
+    // Resolve default values.
+    if (!accounts.eventAuthority.value) {
+        accounts.eventAuthority.value =
+            'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N' as Address<'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'>;
+    }
+    if (!accounts.selfProgram.value) {
+        accounts.selfProgram.value =
+            'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X' as Address<'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X'>;
+    }
+
     const getAccountMeta = getAccountMetaFactory(programAddress, 'programId');
     return Object.freeze({
-        accounts: [getAccountMeta('handshake', accounts.handshake), getAccountMeta('rentPayer', accounts.rentPayer)],
+        accounts: [
+            getAccountMeta('handshake', accounts.handshake),
+            getAccountMeta('rentPayer', accounts.rentPayer),
+            getAccountMeta('eventAuthority', accounts.eventAuthority),
+            getAccountMeta('selfProgram', accounts.selfProgram),
+        ],
         data: getExpireInstructionDataEncoder().encode({}),
         programAddress,
-    } as ExpireInstruction<TProgramAddress, TAccountHandshake, TAccountRentPayer>);
+    } as ExpireInstruction<
+        TProgramAddress,
+        TAccountHandshake,
+        TAccountRentPayer,
+        TAccountEventAuthority,
+        TAccountSelfProgram
+    >);
 }
 
 export type ParsedExpireInstruction<
@@ -108,6 +151,8 @@ export type ParsedExpireInstruction<
     accounts: {
         handshake: TAccountMetas[0];
         rentPayer: TAccountMetas[1];
+        eventAuthority: TAccountMetas[2];
+        selfProgram: TAccountMetas[3];
     };
     data: ExpireInstructionData;
 };
@@ -117,10 +162,10 @@ export function parseExpireInstruction<TProgram extends string, TAccountMetas ex
         InstructionWithAccounts<TAccountMetas> &
         InstructionWithData<ReadonlyUint8Array>,
 ): ParsedExpireInstruction<TProgram, TAccountMetas> {
-    if (instruction.accounts.length < 2) {
+    if (instruction.accounts.length < 4) {
         throw new SolanaError(SOLANA_ERROR__PROGRAM_CLIENTS__INSUFFICIENT_ACCOUNT_METAS, {
             actualAccountMetas: instruction.accounts.length,
-            expectedAccountMetas: 2,
+            expectedAccountMetas: 4,
         });
     }
     let accountIndex = 0;
@@ -131,7 +176,12 @@ export function parseExpireInstruction<TProgram extends string, TAccountMetas ex
     };
     return {
         programAddress: instruction.programAddress,
-        accounts: { handshake: getNextAccount(), rentPayer: getNextAccount() },
+        accounts: {
+            handshake: getNextAccount(),
+            rentPayer: getNextAccount(),
+            eventAuthority: getNextAccount(),
+            selfProgram: getNextAccount(),
+        },
         data: getExpireInstructionDataDecoder().decode(instruction.data),
     };
 }

@@ -26,6 +26,10 @@ pub struct Propose {
     pub token_program: solana_address::Address,
 
     pub system_program: solana_address::Address,
+
+    pub event_authority: solana_address::Address,
+
+    pub self_program: solana_address::Address,
 }
 
 impl Propose {
@@ -39,7 +43,7 @@ impl Propose {
         args: ProposeInstructionArgs,
         remaining_accounts: &[solana_instruction::AccountMeta],
     ) -> solana_instruction::Instruction {
-        let mut accounts = Vec::with_capacity(6 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(8 + remaining_accounts.len());
         accounts.push(solana_instruction::AccountMeta::new_readonly(
             self.current_authority.0,
             self.current_authority.1,
@@ -53,6 +57,14 @@ impl Propose {
         ));
         accounts.push(solana_instruction::AccountMeta::new_readonly(
             self.system_program,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            self.event_authority,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            self.self_program,
             false,
         ));
         accounts.extend_from_slice(remaining_accounts);
@@ -114,6 +126,8 @@ impl ProposeInstructionArgs {
 ///   3. `[writable]` handshake
 ///   4. `[]` token_program
 ///   5. `[optional]` system_program (default to `11111111111111111111111111111111`)
+///   6. `[optional]` event_authority (default to `EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N`)
+///   7. `[optional]` self_program (default to `Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X`)
 #[derive(Clone, Debug, Default)]
 pub struct ProposeBuilder {
     current_authority: Option<(solana_address::Address, bool)>,
@@ -122,6 +136,8 @@ pub struct ProposeBuilder {
     handshake: Option<solana_address::Address>,
     token_program: Option<solana_address::Address>,
     system_program: Option<solana_address::Address>,
+    event_authority: Option<solana_address::Address>,
+    self_program: Option<solana_address::Address>,
     interface: Option<u8>,
     raw_type: Option<u8>,
     receiver: Option<Address>,
@@ -167,6 +183,18 @@ impl ProposeBuilder {
     #[inline(always)]
     pub fn system_program(&mut self, system_program: solana_address::Address) -> &mut Self {
         self.system_program = Some(system_program);
+        self
+    }
+    /// `[optional account, default to 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N']`
+    #[inline(always)]
+    pub fn event_authority(&mut self, event_authority: solana_address::Address) -> &mut Self {
+        self.event_authority = Some(event_authority);
+        self
+    }
+    /// `[optional account, default to 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X']`
+    #[inline(always)]
+    pub fn self_program(&mut self, self_program: solana_address::Address) -> &mut Self {
+        self.self_program = Some(self_program);
         self
     }
     #[inline(always)]
@@ -223,6 +251,12 @@ impl ProposeBuilder {
             system_program: self
                 .system_program
                 .unwrap_or(solana_address::address!("11111111111111111111111111111111")),
+            event_authority: self.event_authority.unwrap_or(solana_address::address!(
+                "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            )),
+            self_program: self.self_program.unwrap_or(solana_address::address!(
+                "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            )),
         };
         let args = ProposeInstructionArgs {
             interface: self.interface.clone().expect("interface is not set"),
@@ -249,6 +283,10 @@ pub struct ProposeCpiAccounts<'a, 'b> {
     pub token_program: &'b solana_account_info::AccountInfo<'a>,
 
     pub system_program: &'b solana_account_info::AccountInfo<'a>,
+
+    pub event_authority: &'b solana_account_info::AccountInfo<'a>,
+
+    pub self_program: &'b solana_account_info::AccountInfo<'a>,
 }
 
 /// `propose` CPI instruction.
@@ -267,6 +305,10 @@ pub struct ProposeCpi<'a, 'b> {
     pub token_program: &'b solana_account_info::AccountInfo<'a>,
 
     pub system_program: &'b solana_account_info::AccountInfo<'a>,
+
+    pub event_authority: &'b solana_account_info::AccountInfo<'a>,
+
+    pub self_program: &'b solana_account_info::AccountInfo<'a>,
     /// The arguments for the instruction.
     pub __args: ProposeInstructionArgs,
 }
@@ -285,6 +327,8 @@ impl<'a, 'b> ProposeCpi<'a, 'b> {
             handshake: accounts.handshake,
             token_program: accounts.token_program,
             system_program: accounts.system_program,
+            event_authority: accounts.event_authority,
+            self_program: accounts.self_program,
             __args: args,
         }
     }
@@ -311,7 +355,7 @@ impl<'a, 'b> ProposeCpi<'a, 'b> {
         signers_seeds: &[&[&[u8]]],
         remaining_accounts: &[(&'b solana_account_info::AccountInfo<'a>, bool, bool)],
     ) -> solana_program_error::ProgramResult {
-        let mut accounts = Vec::with_capacity(6 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(8 + remaining_accounts.len());
         accounts.push(solana_instruction::AccountMeta::new_readonly(
             *self.current_authority.0.key,
             self.current_authority.1,
@@ -330,6 +374,14 @@ impl<'a, 'b> ProposeCpi<'a, 'b> {
             *self.system_program.key,
             false,
         ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            *self.event_authority.key,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            *self.self_program.key,
+            false,
+        ));
         remaining_accounts.iter().for_each(|remaining_account| {
             accounts.push(solana_instruction::AccountMeta {
                 pubkey: *remaining_account.0.key,
@@ -346,7 +398,7 @@ impl<'a, 'b> ProposeCpi<'a, 'b> {
             accounts,
             data,
         };
-        let mut account_infos = Vec::with_capacity(7 + remaining_accounts.len());
+        let mut account_infos = Vec::with_capacity(9 + remaining_accounts.len());
         account_infos.push(self.__program.clone());
         account_infos.push(self.current_authority.0.clone());
         account_infos.push(self.payer.clone());
@@ -354,6 +406,8 @@ impl<'a, 'b> ProposeCpi<'a, 'b> {
         account_infos.push(self.handshake.clone());
         account_infos.push(self.token_program.clone());
         account_infos.push(self.system_program.clone());
+        account_infos.push(self.event_authority.clone());
+        account_infos.push(self.self_program.clone());
         remaining_accounts
             .iter()
             .for_each(|remaining_account| account_infos.push(remaining_account.0.clone()));
@@ -376,6 +430,8 @@ impl<'a, 'b> ProposeCpi<'a, 'b> {
 ///   3. `[writable]` handshake
 ///   4. `[]` token_program
 ///   5. `[]` system_program
+///   6. `[]` event_authority
+///   7. `[]` self_program
 #[derive(Clone, Debug)]
 pub struct ProposeCpiBuilder<'a, 'b> {
     instruction: Box<ProposeCpiBuilderInstruction<'a, 'b>>,
@@ -391,6 +447,8 @@ impl<'a, 'b> ProposeCpiBuilder<'a, 'b> {
             handshake: None,
             token_program: None,
             system_program: None,
+            event_authority: None,
+            self_program: None,
             interface: None,
             raw_type: None,
             receiver: None,
@@ -438,6 +496,22 @@ impl<'a, 'b> ProposeCpiBuilder<'a, 'b> {
         system_program: &'b solana_account_info::AccountInfo<'a>,
     ) -> &mut Self {
         self.instruction.system_program = Some(system_program);
+        self
+    }
+    #[inline(always)]
+    pub fn event_authority(
+        &mut self,
+        event_authority: &'b solana_account_info::AccountInfo<'a>,
+    ) -> &mut Self {
+        self.instruction.event_authority = Some(event_authority);
+        self
+    }
+    #[inline(always)]
+    pub fn self_program(
+        &mut self,
+        self_program: &'b solana_account_info::AccountInfo<'a>,
+    ) -> &mut Self {
+        self.instruction.self_program = Some(self_program);
         self
     }
     #[inline(always)]
@@ -546,6 +620,16 @@ impl<'a, 'b> ProposeCpiBuilder<'a, 'b> {
                 .instruction
                 .system_program
                 .expect("system_program is not set"),
+
+            event_authority: self
+                .instruction
+                .event_authority
+                .expect("event_authority is not set"),
+
+            self_program: self
+                .instruction
+                .self_program
+                .expect("self_program is not set"),
             __args: args,
         };
         instruction.invoke_signed_with_remaining_accounts(
@@ -564,6 +648,8 @@ struct ProposeCpiBuilderInstruction<'a, 'b> {
     handshake: Option<&'b solana_account_info::AccountInfo<'a>>,
     token_program: Option<&'b solana_account_info::AccountInfo<'a>>,
     system_program: Option<&'b solana_account_info::AccountInfo<'a>>,
+    event_authority: Option<&'b solana_account_info::AccountInfo<'a>>,
+    self_program: Option<&'b solana_account_info::AccountInfo<'a>>,
     interface: Option<u8>,
     raw_type: Option<u8>,
     receiver: Option<Address>,

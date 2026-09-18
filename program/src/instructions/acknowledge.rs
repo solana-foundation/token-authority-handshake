@@ -1,5 +1,6 @@
 use {
     crate::{
+        events,
         receiver::validate_receiver,
         record::{check_created_slot, load},
     },
@@ -10,6 +11,7 @@ use {
     },
     token_authority_handshake_interface::{
         error::HandshakeError as Error,
+        events::{Acknowledged, HandshakeEvent},
         state::{Handshake, MODE_TRANSFER},
     },
     wincode::ZeroCopy,
@@ -21,7 +23,14 @@ pub fn process_acknowledge(
     accounts: &mut [AccountView],
     created_slot: u64,
 ) -> ProgramResult {
-    let [receiver, handshake, signers @ ..] = accounts else {
+    let [
+        receiver,
+        handshake,
+        event_authority,
+        self_program,
+        signers @ ..,
+    ] = accounts
+    else {
         return Err(ProgramError::NotEnoughAccountKeys);
     };
 
@@ -42,8 +51,18 @@ pub fn process_acknowledge(
 
     validate_receiver(state.interface, receiver, signers)?;
 
-    let mut data = handshake.try_borrow_mut()?;
-    let state = Handshake::from_bytes_mut(&mut data).map_err(|_| Error::InvalidHandshakeAccount)?;
-    state.acknowledged = 1;
-    Ok(())
+    {
+        let mut data = handshake.try_borrow_mut()?;
+        let record =
+            Handshake::from_bytes_mut(&mut data).map_err(|_| Error::InvalidHandshakeAccount)?;
+        record.acknowledged = 1;
+    }
+    events::emit(
+        event_authority,
+        self_program,
+        HandshakeEvent::Acknowledged(Acknowledged {
+            context: events::context(handshake.address(), &state),
+            receiver: state.receiver,
+        }),
+    )
 }

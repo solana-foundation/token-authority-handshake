@@ -21,12 +21,15 @@ program-id = "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
 workspace = true
 
 [dependencies]
+sha2-const-stable = "0.1.0"
 codama-macros = { workspace = true, optional = true }
 solana-address = { workspace = true, features = ["copy", "decode", "syscalls", "wincode"] }
 solana-program-error = { workspace = true }
 wincode = { workspace = true, features = ["derive"] }
 
 [dev-dependencies]
+borsh = "1.8.1"
+sha2 = "0.10.9"
 serde_json = "1.0"
 token-authority-handshake-interface = { path = ".", features = ["curve25519"] }
 solana-address = { workspace = true, features = ["curve25519", "decode", "std"] }

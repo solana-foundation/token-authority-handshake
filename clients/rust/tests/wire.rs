@@ -6,6 +6,7 @@ use {
     token_authority_handshake_client::{
         MAX_WINDOW, MIN_COOLING, accounts::Handshake, instructions::*,
     },
+    token_authority_handshake_interface::{ID, pda::EVENT_AUTHORITY},
 };
 
 #[test]
@@ -14,6 +15,8 @@ fn instruction_builders_match_interface_golden_bytes() {
     let account = Address::new_from_array([1; 32]);
     let created_slot = 0x0807060504030201;
     let propose = Propose {
+        event_authority: EVENT_AUTHORITY,
+        self_program: ID,
         current_authority: (account, true),
         payer: account,
         mint: account,
@@ -45,6 +48,8 @@ fn instruction_builders_match_interface_golden_bytes() {
         (
             "acknowledge",
             Acknowledge {
+                event_authority: EVENT_AUTHORITY,
+                self_program: ID,
                 receiver: (account, true),
                 handshake: account,
             }
@@ -53,6 +58,8 @@ fn instruction_builders_match_interface_golden_bytes() {
         (
             "execute",
             Execute {
+                event_authority: EVENT_AUTHORITY,
+                self_program: ID,
                 current_authority: (account, true),
                 mint: account,
                 handshake: account,
@@ -64,6 +71,8 @@ fn instruction_builders_match_interface_golden_bytes() {
         (
             "cancel",
             Cancel {
+                event_authority: EVENT_AUTHORITY,
+                self_program: ID,
                 current_authority: (account, true),
                 mint: account,
                 handshake: account,
@@ -75,6 +84,8 @@ fn instruction_builders_match_interface_golden_bytes() {
         (
             "expire",
             Expire {
+                event_authority: EVENT_AUTHORITY,
+                self_program: ID,
                 handshake: account,
                 rent_payer: account,
             }
@@ -83,6 +94,8 @@ fn instruction_builders_match_interface_golden_bytes() {
         (
             "decline",
             Decline {
+                event_authority: EVENT_AUTHORITY,
+                self_program: ID,
                 receiver: (account, true),
                 handshake: account,
                 rent_payer: account,
@@ -137,4 +150,62 @@ fn duplicate_proposal_error_decodes_by_name() {
     assert_eq!(error, TokenAuthorityHandshakeError::ProposalExists);
     assert_eq!(error.to_string(), "Proposal already exists");
     assert_eq!(ProgramError::from(error), ProgramError::Custom(6019));
+}
+
+#[test]
+fn builders_default_to_the_canonical_event_accounts() {
+    let key = Address::new_from_array([1; 32]);
+    let instructions = [
+        ProposeBuilder::new()
+            .current_authority(key, true)
+            .payer(key)
+            .mint(key)
+            .handshake(key)
+            .token_program(key)
+            .interface(0)
+            .raw_type(0)
+            .not_before(0)
+            .expires_at(1)
+            .instruction(),
+        AcknowledgeBuilder::new()
+            .receiver(key, true)
+            .handshake(key)
+            .created_slot(1)
+            .instruction(),
+        ExecuteBuilder::new()
+            .current_authority(key, true)
+            .mint(key)
+            .handshake(key)
+            .rent_payer(key)
+            .token_program(key)
+            .created_slot(1)
+            .instruction(),
+        CancelBuilder::new()
+            .current_authority(key, true)
+            .mint(key)
+            .handshake(key)
+            .rent_payer(key)
+            .token_program(key)
+            .instruction(),
+        ExpireBuilder::new()
+            .handshake(key)
+            .rent_payer(key)
+            .instruction(),
+        DeclineBuilder::new()
+            .receiver(key, true)
+            .handshake(key)
+            .rent_payer(key)
+            .created_slot(1)
+            .instruction(),
+    ];
+    for ix in instructions {
+        let accounts = &ix.accounts[ix.accounts.len().checked_sub(2).unwrap()..];
+        assert_eq!(accounts[0].pubkey, EVENT_AUTHORITY);
+        assert_eq!(accounts[1].pubkey, ID);
+        assert!(
+            accounts
+                .iter()
+                .all(|account| !account.is_signer && !account.is_writable)
+        );
+    }
 }

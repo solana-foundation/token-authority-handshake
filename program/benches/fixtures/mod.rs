@@ -9,7 +9,11 @@ use {
     solana_rent::Rent,
     solana_sdk_ids::system_program,
     token_authority_handshake_client::instructions::*,
-    token_authority_handshake_interface::{ID, pda::find_handshake_pda, state::INTERFACE_METADATA},
+    token_authority_handshake_interface::{
+        ID,
+        pda::{EVENT_AUTHORITY, find_handshake_pda},
+        state::INTERFACE_METADATA,
+    },
 };
 
 pub const NOW: i64 = 1_700_000_000;
@@ -76,6 +80,8 @@ impl Fixture {
             (PAYER, wallet(10_000_000_000)),
             (RECEIVER, wallet(1_000_000)),
             (record, Account::default()),
+            (EVENT_AUTHORITY, Account::default()),
+            (ID, program::create_program_account_loader_v3(&ID)),
             program::keyed_account_for_system_program(),
             token::keyed_account(),
             (
@@ -165,6 +171,8 @@ impl Fixture {
 
     pub fn propose(&self) -> Instruction {
         Propose {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             current_authority: (HOLDER, self.holder_signers.is_empty()),
             payer: PAYER,
             mint: MINT,
@@ -177,6 +185,8 @@ impl Fixture {
 
     pub fn acknowledge(&self) -> Instruction {
         Acknowledge {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             receiver: (RECEIVER, self.receiver_signers.is_empty()),
             handshake: self.record,
         }
@@ -188,6 +198,8 @@ impl Fixture {
 
     pub fn execute(&self) -> Instruction {
         Execute {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             current_authority: (HOLDER, self.holder_signers.is_empty()),
             mint: MINT,
             handshake: self.record,
@@ -202,6 +214,8 @@ impl Fixture {
 
     pub fn decline(&self) -> Instruction {
         Decline {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             receiver: (RECEIVER, self.receiver_signers.is_empty()),
             handshake: self.record,
             rent_payer: PAYER,
@@ -214,6 +228,8 @@ impl Fixture {
 
     pub fn cancel(&self) -> Instruction {
         Cancel {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             current_authority: (HOLDER, self.holder_signers.is_empty()),
             mint: MINT,
             handshake: self.record,
@@ -225,6 +241,8 @@ impl Fixture {
 
     pub fn expire(&self) -> Instruction {
         Expire {
+            event_authority: EVENT_AUTHORITY,
+            self_program: ID,
             handshake: self.record,
             rent_payer: PAYER,
         }

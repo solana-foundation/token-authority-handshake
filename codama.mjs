@@ -1,9 +1,13 @@
 export default {
     idl: 'target/codama-idl/interface.json',
-    before: [],
+    before: [{ from: './scripts/event-discriminators.mjs' }],
     scripts: {
         idl: { from: '@codama/renderers-core#writeIdlVisitor', args: ['idl.json'] },
-        rust: {
+        rust: [{
+            // Rust re-exports interface::events instead of generating duplicate event types.
+            from: 'codama#deleteNodesVisitor',
+            args: [['[eventNode]', '[definedTypeNode]eventContext']],
+        }, {
             from: '@codama/renderers-rust',
             args: [
                 'clients/rust',
@@ -14,7 +18,7 @@ export default {
                     dependencyVersions: { thiserror: '^2.0.20' },
                 },
             ],
-        },
+        }],
         js: {
             from: '@codama/renderers-js',
             args: [

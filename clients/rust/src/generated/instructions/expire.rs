@@ -15,6 +15,10 @@ pub struct Expire {
     pub handshake: solana_address::Address,
 
     pub rent_payer: solana_address::Address,
+
+    pub event_authority: solana_address::Address,
+
+    pub self_program: solana_address::Address,
 }
 
 impl Expire {
@@ -27,9 +31,17 @@ impl Expire {
         &self,
         remaining_accounts: &[solana_instruction::AccountMeta],
     ) -> solana_instruction::Instruction {
-        let mut accounts = Vec::with_capacity(2 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(4 + remaining_accounts.len());
         accounts.push(solana_instruction::AccountMeta::new(self.handshake, false));
         accounts.push(solana_instruction::AccountMeta::new(self.rent_payer, false));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            self.event_authority,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            self.self_program,
+            false,
+        ));
         accounts.extend_from_slice(remaining_accounts);
         let data = ExpireInstructionData::new().try_to_vec().unwrap();
 
@@ -68,10 +80,14 @@ impl Default for ExpireInstructionData {
 ///
 ///   0. `[writable]` handshake
 ///   1. `[writable]` rent_payer
+///   2. `[optional]` event_authority (default to `EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N`)
+///   3. `[optional]` self_program (default to `Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X`)
 #[derive(Clone, Debug, Default)]
 pub struct ExpireBuilder {
     handshake: Option<solana_address::Address>,
     rent_payer: Option<solana_address::Address>,
+    event_authority: Option<solana_address::Address>,
+    self_program: Option<solana_address::Address>,
     __remaining_accounts: Vec<solana_instruction::AccountMeta>,
 }
 
@@ -87,6 +103,18 @@ impl ExpireBuilder {
     #[inline(always)]
     pub fn rent_payer(&mut self, rent_payer: solana_address::Address) -> &mut Self {
         self.rent_payer = Some(rent_payer);
+        self
+    }
+    /// `[optional account, default to 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N']`
+    #[inline(always)]
+    pub fn event_authority(&mut self, event_authority: solana_address::Address) -> &mut Self {
+        self.event_authority = Some(event_authority);
+        self
+    }
+    /// `[optional account, default to 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X']`
+    #[inline(always)]
+    pub fn self_program(&mut self, self_program: solana_address::Address) -> &mut Self {
+        self.self_program = Some(self_program);
         self
     }
     /// Add an additional account to the instruction.
@@ -109,6 +137,12 @@ impl ExpireBuilder {
         let accounts = Expire {
             handshake: self.handshake.expect("handshake is not set"),
             rent_payer: self.rent_payer.expect("rent_payer is not set"),
+            event_authority: self.event_authority.unwrap_or(solana_address::address!(
+                "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            )),
+            self_program: self.self_program.unwrap_or(solana_address::address!(
+                "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            )),
         };
 
         accounts.instruction_with_remaining_accounts(&self.__remaining_accounts)
@@ -120,6 +154,10 @@ pub struct ExpireCpiAccounts<'a, 'b> {
     pub handshake: &'b solana_account_info::AccountInfo<'a>,
 
     pub rent_payer: &'b solana_account_info::AccountInfo<'a>,
+
+    pub event_authority: &'b solana_account_info::AccountInfo<'a>,
+
+    pub self_program: &'b solana_account_info::AccountInfo<'a>,
 }
 
 /// `expire` CPI instruction.
@@ -130,6 +168,10 @@ pub struct ExpireCpi<'a, 'b> {
     pub handshake: &'b solana_account_info::AccountInfo<'a>,
 
     pub rent_payer: &'b solana_account_info::AccountInfo<'a>,
+
+    pub event_authority: &'b solana_account_info::AccountInfo<'a>,
+
+    pub self_program: &'b solana_account_info::AccountInfo<'a>,
 }
 
 impl<'a, 'b> ExpireCpi<'a, 'b> {
@@ -141,6 +183,8 @@ impl<'a, 'b> ExpireCpi<'a, 'b> {
             __program: program,
             handshake: accounts.handshake,
             rent_payer: accounts.rent_payer,
+            event_authority: accounts.event_authority,
+            self_program: accounts.self_program,
         }
     }
     #[inline(always)]
@@ -166,13 +210,21 @@ impl<'a, 'b> ExpireCpi<'a, 'b> {
         signers_seeds: &[&[&[u8]]],
         remaining_accounts: &[(&'b solana_account_info::AccountInfo<'a>, bool, bool)],
     ) -> solana_program_error::ProgramResult {
-        let mut accounts = Vec::with_capacity(2 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(4 + remaining_accounts.len());
         accounts.push(solana_instruction::AccountMeta::new(
             *self.handshake.key,
             false,
         ));
         accounts.push(solana_instruction::AccountMeta::new(
             *self.rent_payer.key,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            *self.event_authority.key,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            *self.self_program.key,
             false,
         ));
         remaining_accounts.iter().for_each(|remaining_account| {
@@ -189,10 +241,12 @@ impl<'a, 'b> ExpireCpi<'a, 'b> {
             accounts,
             data,
         };
-        let mut account_infos = Vec::with_capacity(3 + remaining_accounts.len());
+        let mut account_infos = Vec::with_capacity(5 + remaining_accounts.len());
         account_infos.push(self.__program.clone());
         account_infos.push(self.handshake.clone());
         account_infos.push(self.rent_payer.clone());
+        account_infos.push(self.event_authority.clone());
+        account_infos.push(self.self_program.clone());
         remaining_accounts
             .iter()
             .for_each(|remaining_account| account_infos.push(remaining_account.0.clone()));
@@ -211,6 +265,8 @@ impl<'a, 'b> ExpireCpi<'a, 'b> {
 ///
 ///   0. `[writable]` handshake
 ///   1. `[writable]` rent_payer
+///   2. `[]` event_authority
+///   3. `[]` self_program
 #[derive(Clone, Debug)]
 pub struct ExpireCpiBuilder<'a, 'b> {
     instruction: Box<ExpireCpiBuilderInstruction<'a, 'b>>,
@@ -222,6 +278,8 @@ impl<'a, 'b> ExpireCpiBuilder<'a, 'b> {
             __program: program,
             handshake: None,
             rent_payer: None,
+            event_authority: None,
+            self_program: None,
             __remaining_accounts: Vec::new(),
         });
         Self { instruction }
@@ -237,6 +295,22 @@ impl<'a, 'b> ExpireCpiBuilder<'a, 'b> {
         rent_payer: &'b solana_account_info::AccountInfo<'a>,
     ) -> &mut Self {
         self.instruction.rent_payer = Some(rent_payer);
+        self
+    }
+    #[inline(always)]
+    pub fn event_authority(
+        &mut self,
+        event_authority: &'b solana_account_info::AccountInfo<'a>,
+    ) -> &mut Self {
+        self.instruction.event_authority = Some(event_authority);
+        self
+    }
+    #[inline(always)]
+    pub fn self_program(
+        &mut self,
+        self_program: &'b solana_account_info::AccountInfo<'a>,
+    ) -> &mut Self {
+        self.instruction.self_program = Some(self_program);
         self
     }
     /// Add an additional account to the instruction.
@@ -279,6 +353,16 @@ impl<'a, 'b> ExpireCpiBuilder<'a, 'b> {
             handshake: self.instruction.handshake.expect("handshake is not set"),
 
             rent_payer: self.instruction.rent_payer.expect("rent_payer is not set"),
+
+            event_authority: self
+                .instruction
+                .event_authority
+                .expect("event_authority is not set"),
+
+            self_program: self
+                .instruction
+                .self_program
+                .expect("self_program is not set"),
         };
         instruction.invoke_signed_with_remaining_accounts(
             signers_seeds,
@@ -292,6 +376,8 @@ struct ExpireCpiBuilderInstruction<'a, 'b> {
     __program: &'b solana_account_info::AccountInfo<'a>,
     handshake: Option<&'b solana_account_info::AccountInfo<'a>>,
     rent_payer: Option<&'b solana_account_info::AccountInfo<'a>>,
+    event_authority: Option<&'b solana_account_info::AccountInfo<'a>>,
+    self_program: Option<&'b solana_account_info::AccountInfo<'a>>,
     /// Additional instruction accounts `(AccountInfo, is_writable, is_signer)`.
     __remaining_accounts: Vec<(&'b solana_account_info::AccountInfo<'a>, bool, bool)>,
 }

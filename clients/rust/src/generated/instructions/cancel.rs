@@ -21,6 +21,10 @@ pub struct Cancel {
     pub rent_payer: solana_address::Address,
 
     pub token_program: solana_address::Address,
+
+    pub event_authority: solana_address::Address,
+
+    pub self_program: solana_address::Address,
 }
 
 impl Cancel {
@@ -33,7 +37,7 @@ impl Cancel {
         &self,
         remaining_accounts: &[solana_instruction::AccountMeta],
     ) -> solana_instruction::Instruction {
-        let mut accounts = Vec::with_capacity(5 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(7 + remaining_accounts.len());
         accounts.push(solana_instruction::AccountMeta::new_readonly(
             self.current_authority.0,
             self.current_authority.1,
@@ -43,6 +47,14 @@ impl Cancel {
         accounts.push(solana_instruction::AccountMeta::new(self.rent_payer, false));
         accounts.push(solana_instruction::AccountMeta::new_readonly(
             self.token_program,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            self.event_authority,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            self.self_program,
             false,
         ));
         accounts.extend_from_slice(remaining_accounts);
@@ -86,6 +98,8 @@ impl Default for CancelInstructionData {
 ///   2. `[writable]` handshake
 ///   3. `[writable]` rent_payer
 ///   4. `[]` token_program
+///   5. `[optional]` event_authority (default to `EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N`)
+///   6. `[optional]` self_program (default to `Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X`)
 #[derive(Clone, Debug, Default)]
 pub struct CancelBuilder {
     current_authority: Option<(solana_address::Address, bool)>,
@@ -93,6 +107,8 @@ pub struct CancelBuilder {
     handshake: Option<solana_address::Address>,
     rent_payer: Option<solana_address::Address>,
     token_program: Option<solana_address::Address>,
+    event_authority: Option<solana_address::Address>,
+    self_program: Option<solana_address::Address>,
     __remaining_accounts: Vec<solana_instruction::AccountMeta>,
 }
 
@@ -129,6 +145,18 @@ impl CancelBuilder {
         self.token_program = Some(token_program);
         self
     }
+    /// `[optional account, default to 'EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N']`
+    #[inline(always)]
+    pub fn event_authority(&mut self, event_authority: solana_address::Address) -> &mut Self {
+        self.event_authority = Some(event_authority);
+        self
+    }
+    /// `[optional account, default to 'Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X']`
+    #[inline(always)]
+    pub fn self_program(&mut self, self_program: solana_address::Address) -> &mut Self {
+        self.self_program = Some(self_program);
+        self
+    }
     /// Add an additional account to the instruction.
     #[inline(always)]
     pub fn add_remaining_account(&mut self, account: solana_instruction::AccountMeta) -> &mut Self {
@@ -154,6 +182,12 @@ impl CancelBuilder {
             handshake: self.handshake.expect("handshake is not set"),
             rent_payer: self.rent_payer.expect("rent_payer is not set"),
             token_program: self.token_program.expect("token_program is not set"),
+            event_authority: self.event_authority.unwrap_or(solana_address::address!(
+                "EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N"
+            )),
+            self_program: self.self_program.unwrap_or(solana_address::address!(
+                "Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X"
+            )),
         };
 
         accounts.instruction_with_remaining_accounts(&self.__remaining_accounts)
@@ -171,6 +205,10 @@ pub struct CancelCpiAccounts<'a, 'b> {
     pub rent_payer: &'b solana_account_info::AccountInfo<'a>,
 
     pub token_program: &'b solana_account_info::AccountInfo<'a>,
+
+    pub event_authority: &'b solana_account_info::AccountInfo<'a>,
+
+    pub self_program: &'b solana_account_info::AccountInfo<'a>,
 }
 
 /// `cancel` CPI instruction.
@@ -187,6 +225,10 @@ pub struct CancelCpi<'a, 'b> {
     pub rent_payer: &'b solana_account_info::AccountInfo<'a>,
 
     pub token_program: &'b solana_account_info::AccountInfo<'a>,
+
+    pub event_authority: &'b solana_account_info::AccountInfo<'a>,
+
+    pub self_program: &'b solana_account_info::AccountInfo<'a>,
 }
 
 impl<'a, 'b> CancelCpi<'a, 'b> {
@@ -201,6 +243,8 @@ impl<'a, 'b> CancelCpi<'a, 'b> {
             handshake: accounts.handshake,
             rent_payer: accounts.rent_payer,
             token_program: accounts.token_program,
+            event_authority: accounts.event_authority,
+            self_program: accounts.self_program,
         }
     }
     #[inline(always)]
@@ -226,7 +270,7 @@ impl<'a, 'b> CancelCpi<'a, 'b> {
         signers_seeds: &[&[&[u8]]],
         remaining_accounts: &[(&'b solana_account_info::AccountInfo<'a>, bool, bool)],
     ) -> solana_program_error::ProgramResult {
-        let mut accounts = Vec::with_capacity(5 + remaining_accounts.len());
+        let mut accounts = Vec::with_capacity(7 + remaining_accounts.len());
         accounts.push(solana_instruction::AccountMeta::new_readonly(
             *self.current_authority.0.key,
             self.current_authority.1,
@@ -244,6 +288,14 @@ impl<'a, 'b> CancelCpi<'a, 'b> {
             *self.token_program.key,
             false,
         ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            *self.event_authority.key,
+            false,
+        ));
+        accounts.push(solana_instruction::AccountMeta::new_readonly(
+            *self.self_program.key,
+            false,
+        ));
         remaining_accounts.iter().for_each(|remaining_account| {
             accounts.push(solana_instruction::AccountMeta {
                 pubkey: *remaining_account.0.key,
@@ -258,13 +310,15 @@ impl<'a, 'b> CancelCpi<'a, 'b> {
             accounts,
             data,
         };
-        let mut account_infos = Vec::with_capacity(6 + remaining_accounts.len());
+        let mut account_infos = Vec::with_capacity(8 + remaining_accounts.len());
         account_infos.push(self.__program.clone());
         account_infos.push(self.current_authority.0.clone());
         account_infos.push(self.mint.clone());
         account_infos.push(self.handshake.clone());
         account_infos.push(self.rent_payer.clone());
         account_infos.push(self.token_program.clone());
+        account_infos.push(self.event_authority.clone());
+        account_infos.push(self.self_program.clone());
         remaining_accounts
             .iter()
             .for_each(|remaining_account| account_infos.push(remaining_account.0.clone()));
@@ -286,6 +340,8 @@ impl<'a, 'b> CancelCpi<'a, 'b> {
 ///   2. `[writable]` handshake
 ///   3. `[writable]` rent_payer
 ///   4. `[]` token_program
+///   5. `[]` event_authority
+///   6. `[]` self_program
 #[derive(Clone, Debug)]
 pub struct CancelCpiBuilder<'a, 'b> {
     instruction: Box<CancelCpiBuilderInstruction<'a, 'b>>,
@@ -300,6 +356,8 @@ impl<'a, 'b> CancelCpiBuilder<'a, 'b> {
             handshake: None,
             rent_payer: None,
             token_program: None,
+            event_authority: None,
+            self_program: None,
             __remaining_accounts: Vec::new(),
         });
         Self { instruction }
@@ -337,6 +395,22 @@ impl<'a, 'b> CancelCpiBuilder<'a, 'b> {
         token_program: &'b solana_account_info::AccountInfo<'a>,
     ) -> &mut Self {
         self.instruction.token_program = Some(token_program);
+        self
+    }
+    #[inline(always)]
+    pub fn event_authority(
+        &mut self,
+        event_authority: &'b solana_account_info::AccountInfo<'a>,
+    ) -> &mut Self {
+        self.instruction.event_authority = Some(event_authority);
+        self
+    }
+    #[inline(always)]
+    pub fn self_program(
+        &mut self,
+        self_program: &'b solana_account_info::AccountInfo<'a>,
+    ) -> &mut Self {
+        self.instruction.self_program = Some(self_program);
         self
     }
     /// Add an additional account to the instruction.
@@ -391,6 +465,16 @@ impl<'a, 'b> CancelCpiBuilder<'a, 'b> {
                 .instruction
                 .token_program
                 .expect("token_program is not set"),
+
+            event_authority: self
+                .instruction
+                .event_authority
+                .expect("event_authority is not set"),
+
+            self_program: self
+                .instruction
+                .self_program
+                .expect("self_program is not set"),
         };
         instruction.invoke_signed_with_remaining_accounts(
             signers_seeds,
@@ -407,6 +491,8 @@ struct CancelCpiBuilderInstruction<'a, 'b> {
     handshake: Option<&'b solana_account_info::AccountInfo<'a>>,
     rent_payer: Option<&'b solana_account_info::AccountInfo<'a>>,
     token_program: Option<&'b solana_account_info::AccountInfo<'a>>,
+    event_authority: Option<&'b solana_account_info::AccountInfo<'a>>,
+    self_program: Option<&'b solana_account_info::AccountInfo<'a>>,
     /// Additional instruction accounts `(AccountInfo, is_writable, is_signer)`.
     __remaining_accounts: Vec<(&'b solana_account_info::AccountInfo<'a>, bool, bool)>,
 }

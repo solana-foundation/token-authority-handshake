@@ -1,6 +1,8 @@
 import { fetchMint, TOKEN_2022_PROGRAM_ADDRESS } from '@solana-program/token-2022';
 import {
     AccountRole,
+    containsBytes,
+    address,
     createNoopSigner,
     getAddressDecoder,
     isSolanaError,
@@ -13,6 +15,8 @@ import { expect, it } from 'vitest';
 
 import {
     fetchHandshake,
+    EVENT_CPI_PREFIX,
+    TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
     getAcknowledgeAndExecuteInstructions,
     isTokenAuthorityHandshakeError,
     TOKEN_AUTHORITY_HANDSHAKE_ERROR__TOO_EARLY,
@@ -52,6 +56,8 @@ it('builds Acknowledge and Execute with the correct accounts and signers', () =>
     expect(acknowledge.accounts.map(account => [account.address, account.role])).toEqual([
         [key(1), AccountRole.READONLY],
         [key(4), AccountRole.WRITABLE],
+        [address('EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'), AccountRole.READONLY],
+        [TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS, AccountRole.READONLY],
         [receiverMember.address, AccountRole.READONLY_SIGNER],
     ]);
     expect(execute.accounts.map(account => [account.address, account.role])).toEqual([
@@ -60,6 +66,8 @@ it('builds Acknowledge and Execute with the correct accounts and signers', () =>
         [key(4), AccountRole.WRITABLE],
         [key(5), AccountRole.WRITABLE],
         [key(9), AccountRole.READONLY],
+        [address('EzMuJD4DULJaTjnJNNBiKfiwYrrM1iuFPiyGCzwrqg2N'), AccountRole.READONLY],
+        [TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS, AccountRole.READONLY],
         [holderMember.address, AccountRole.READONLY_SIGNER],
     ]);
 });
@@ -81,6 +89,14 @@ it('rolls back Acknowledge when Execute fails', async () => {
     if (!('err' in failed)) throw new Error('Execute should be too early');
     // The second instruction failed, so Acknowledge ran successfully before the rollback.
     expect(failed.err()).toMatchObject({ index: 1 });
+    // A valid event remains in the failed transaction's trace, so decoding alone
+    // must never be treated as proof of a committed acknowledgment.
+    expect(
+        failed
+            .meta()
+            .innerInstructions()[0]
+            .some(inner => containsBytes(inner.instruction().data(), EVENT_CPI_PREFIX, 0)),
+    ).toBe(true);
     expect(
         isTokenAuthorityHandshakeError(
             getSolanaErrorFromLiteSvmFailure(failed),

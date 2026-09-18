@@ -1,5 +1,6 @@
 use {
     crate::{
+        events,
         record::{check_created_slot, close, load},
         token::authority_update,
     },
@@ -8,7 +9,11 @@ use {
         error::ProgramError,
         sysvars::{Sysvar, clock::Clock},
     },
-    token_authority_handshake_interface::{error::HandshakeError as Error, state::MODE_TRANSFER},
+    token_authority_handshake_interface::{
+        error::HandshakeError as Error,
+        events::{Executed, HandshakeEvent},
+        state::MODE_TRANSFER,
+    },
 };
 
 /// The holder executes the recorded change and the record is closed.
@@ -23,6 +28,8 @@ pub fn process_execute(
         handshake,
         rent_payer,
         token_program,
+        event_authority,
+        self_program,
         signers @ ..,
     ] = accounts
     else {
@@ -68,5 +75,17 @@ pub fn process_execute(
         state.raw_type,
         new_authority,
     )?;
-    close(&state, handshake, rent_payer)
+    let context = events::context(handshake.address(), &state);
+    close(&state, handshake, rent_payer)?;
+    events::emit(
+        event_authority,
+        self_program,
+        HandshakeEvent::Executed(Executed {
+            context,
+            previous_authority: *current_authority.address(),
+            receiver: state.receiver,
+            mode: state.mode,
+            rent_payer: state.rent_payer,
+        }),
+    )
 }

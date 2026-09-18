@@ -13,6 +13,7 @@ level = "warn"
 check-cfg = ['cfg(feature, values("fetch"))']
 
 [dependencies]
+token-authority-handshake-interface = { workspace = true }
 borsh = { version = "1.8.1", features = ["derive"] }
 num-derive = "0.4.2"
 num-traits = "0.2.19"
