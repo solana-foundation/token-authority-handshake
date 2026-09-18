@@ -29,6 +29,7 @@ wincode = { workspace = true }
 token-authority-handshake-interface = { workspace = true, features = ["curve25519"] }
 
 [dev-dependencies]
+bolero = { workspace = true }
 token-authority-handshake-client = { workspace = true }
 mollusk-svm = { workspace = true, features = ["inner-instructions"] }
 mollusk-svm-bencher = { workspace = true }
