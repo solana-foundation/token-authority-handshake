@@ -161,6 +161,8 @@ generate-codama-idl-%:
 check-all: audit spellcheck check-no-std-core-interface check-no-std-alloc-program \
 	format-check-interface format-check-clients-rust format-check-program \
 	clippy-interface clippy-clients-rust clippy-program \
+	build-doc-interface build-doc-program build-doc-clients-rust \
+	powerset-interface powerset-program powerset-clients-rust \
 	build-sbf-program test-interface test-clients-rust test-program check-bench-program \
 	generate-clients format-check-js-clients-js lint-js-clients-js test-js-clients-js
 	git diff --exit-code -- idl.json clients/js/src/generated clients/rust/src/generated program/benches/compute_units.md

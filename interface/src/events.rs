@@ -8,7 +8,7 @@ use {
 
 /// Self-CPI event marker, matching Anchor's `emit_cpi!` wire format without an Anchor dependency.
 /// Followed by the event-type discriminator and payload.
-/// Source: https://docs.rs/anchor-lang/0.32.1/src/anchor_lang/event.rs.html
+/// Source: <https://docs.rs/anchor-lang/0.32.1/src/anchor_lang/event.rs.html>
 pub const EVENT_CPI_PREFIX: [u8; 8] = 0x1d9acb512ea545e4_u64.to_le_bytes();
 pub const EVENT_DISCRIMINATOR_LEN: usize = 8;
 /// Prefix and event-type discriminator, before the payload.

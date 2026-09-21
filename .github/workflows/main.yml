@@ -42,6 +42,17 @@ jobs:
       - name: Clippy
         run: make clippy-interface clippy-program clippy-clients-rust
 
+      - name: Install cargo-hack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-hack
+
+      - name: Build Rust documentation
+        run: make build-doc-interface build-doc-program build-doc-clients-rust
+
+      - name: Check Rust feature combinations
+        run: make powerset-interface powerset-program powerset-clients-rust
+
       - name: Build program
         run: make build-sbf-program
 
