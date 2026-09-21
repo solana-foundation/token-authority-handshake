@@ -11,6 +11,15 @@ env:
   CARGO_BUILD_SBF_VERSION: 4.2.0
 
 jobs:
+  shared:
+    name: Solana checks
+    uses: solana-program/actions/.github/workflows/main.yml@main
+    with:
+      generate-clients: false
+      no-std-toolchain: nightly-2026-01-22
+      no-std-core-packages: '["interface"]'
+      no-std-alloc-packages: '["program"]'
+
   rust:
     name: Rust
     runs-on: ubuntu-latest
@@ -27,17 +36,22 @@ jobs:
       - name: Install cargo-build-sbf
         run: cargo install cargo-build-sbf --version $CARGO_BUILD_SBF_VERSION --locked
 
-      - name: Install cargo-audit
-        run: cargo install cargo-audit --version 0.22.2 --locked
-
-      - name: Audit dependencies
-        run: make audit
-
       - name: Format
         run: make format-check-interface format-check-program format-check-clients-rust
 
       - name: Clippy
         run: make clippy-interface clippy-program clippy-clients-rust
+
+      - name: Install cargo-hack
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-hack
+
+      - name: Build Rust documentation
+        run: make build-doc-interface build-doc-program build-doc-clients-rust
+
+      - name: Check Rust feature combinations
+        run: make powerset-interface powerset-program powerset-clients-rust
 
       - name: Build program
         run: make build-sbf-program
@@ -86,7 +100,10 @@ jobs:
       - name: Generate IDL and clients
         run: make generate-clients
       - name: Check generated files
-        run: git diff --exit-code -- idl.json clients/js/src/generated clients/rust/src/generated
+        run: |
+          generated_changes=$(git status --porcelain --untracked-files=all -- idl.json clients/js/src/generated clients/rust/src/generated)
+          printf '%s\n' "$generated_changes"
+          test -z "$generated_changes"
 
   js:
     name: JS
@@ -111,3 +128,4 @@ jobs:
       - run: pnpm format
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm build

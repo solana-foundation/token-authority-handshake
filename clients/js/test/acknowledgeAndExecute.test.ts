@@ -34,20 +34,22 @@ it('builds Acknowledge and Execute with the correct accounts and signers', () =>
     const createdSlotLe = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88];
     const receiverMember = createNoopSigner(key(6));
     const holderMember = createNoopSigner(key(7));
-    const programAddress = key(8);
-    const [acknowledge, execute] = getAcknowledgeAndExecuteInstructions(
-        {
-            receiver: key(1),
-            currentAuthority: key(2),
-            mint: key(3),
-            handshake: key(4),
-            rentPayer: key(5),
-            tokenProgram: key(9),
-            createdSlot,
-            receiverMultisigSigners: [receiverMember],
-            currentAuthorityMultisigSigners: [holderMember],
-        },
-        { programAddress },
+    const programAddress = TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS;
+    const input = {
+        receiver: key(1),
+        currentAuthority: key(2),
+        mint: key(3),
+        handshake: key(4),
+        rentPayer: key(5),
+        tokenProgram: key(9),
+        createdSlot,
+        receiverMultisigSigners: [receiverMember],
+        currentAuthorityMultisigSigners: [holderMember],
+    };
+    const [acknowledge, execute] = getAcknowledgeAndExecuteInstructions(input);
+    expect(getAcknowledgeAndExecuteInstructions(input, { programAddress })).toEqual([acknowledge, execute]);
+    expect(() => getAcknowledgeAndExecuteInstructions(input, { programAddress: key(8) })).toThrow(
+        'Unsupported handshake program address',
     );
     expect(acknowledge.programAddress).toBe(programAddress);
     expect(execute.programAddress).toBe(programAddress);
