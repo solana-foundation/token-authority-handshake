@@ -3,9 +3,9 @@ use {
     bolero::TypeGenerator,
     solana_rent::Rent,
     token_authority_handshake_interface::{
-        ID,
+        ID, MIN_COOLING,
         pda::find_handshake_pda,
-        state::{Handshake, MODE_TRANSFER},
+        state::{Handshake, MODE_RENOUNCE, MODE_TRANSFER},
     },
 };
 
@@ -27,8 +27,8 @@ struct Step {
     unsigned: bool,
 }
 
-#[test]
-fn handshake_sequence_fuzz() {
+#[test_case::test_matrix([MODE_TRANSFER, MODE_RENOUNCE])]
+fn handshake_sequence_fuzz(mode: u8) {
     use Action::*;
     for token in [TOKEN, TOKEN_2022] {
         let mut s = std::panic::AssertUnwindSafe(Scenario::new(token));
@@ -38,12 +38,12 @@ fn handshake_sequence_fuzz() {
             *s.ctx.account_store.borrow_mut() = initial.clone();
             s.holder = holder;
             s.receiver = receiver;
-            run_trace(&mut s, steps);
+            run_trace(&mut s, steps, mode);
         };
         // Mandatory histories also exercise each single stale-slot/missing-signature
         // perturbation. Random traces extend these; they do not replace them.
         let histories: &[&[Action]] = &[
-            &[Propose, Advance(2), Execute],
+            &[Propose, Execute, Advance(2), Execute, Propose],
             &[
                 Propose,
                 Acknowledge,
@@ -84,13 +84,17 @@ fn handshake_sequence_fuzz() {
     }
 }
 
-fn run_trace(s: &mut Scenario, steps: &[Step]) {
+fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
     use Action::*;
     let mut record: Option<Handshake> = None;
     let mut mint = s.account(s.mint);
     let payer_balance = s.account(s.payer).lamports;
     let rent = Rent::default().minimum_balance(Handshake::LEN);
     let mut old_slot = SLOT;
+    let transfer = mode == MODE_TRANSFER;
+    let mut renounced = false;
+    // Two ticks reach the execution boundary in either mode.
+    let tick = if transfer { 1 } else { MIN_COOLING / 2 };
     s.time(NOW);
     s.ctx.mollusk.sysvars.clock.slot = SLOT;
     for (index, step) in steps.iter().enumerate() {
@@ -99,26 +103,28 @@ fn run_trace(s: &mut Scenario, steps: &[Step]) {
         clock.slot = clock.slot.checked_add(1).unwrap();
         let now = clock.unix_timestamp;
         if let Advance(delta) = step.action {
-            s.time(now.checked_add(i64::from(delta % 6)).unwrap());
+            let elapsed = i64::from(delta % 6).checked_mul(tick).unwrap();
+            s.time(now.checked_add(elapsed).unwrap());
             continue;
         }
         let timely = record.is_some_and(|r| now <= i64::from_le_bytes(r.expires_at));
         let acknowledged = record.is_some_and(|r| r.acknowledged == 1);
         let ready = record.is_some_and(|r| now >= i64::from_le_bytes(r.not_before));
         let expected = match step.action {
-            Propose => record.is_none(),
-            Acknowledge => record.is_some() && !acknowledged && timely,
-            Execute => acknowledged && timely && ready,
-            Cancel | Decline => record.is_some(),
+            Propose => record.is_none() && !renounced,
+            Acknowledge => transfer && record.is_some() && !acknowledged && timely,
+            Execute => (!transfer || acknowledged) && timely && ready,
+            Cancel => record.is_some(),
+            Decline => transfer && record.is_some(),
             Expire => record.is_some() && !timely,
             Advance(_) => unreachable!(),
         } && (!step.unsigned || matches!(step.action, Expire))
             && (!step.stale || !matches!(step.action, Acknowledge | Execute | Decline));
         let mut ix = match step.action {
             Propose => {
-                s.args.receiver = Some(s.receiver);
-                s.args.not_before = now.checked_add(2).unwrap();
-                s.args.expires_at = now.checked_add(4).unwrap();
+                s.args.receiver = transfer.then_some(s.receiver);
+                s.args.not_before = now.checked_add(tick.checked_mul(2).unwrap()).unwrap();
+                s.args.expires_at = now.checked_add(tick.checked_mul(4).unwrap()).unwrap();
                 s.propose_ix()
             }
             Acknowledge => s.acknowledge_ix(),
@@ -159,13 +165,13 @@ fn run_trace(s: &mut Scenario, steps: &[Step]) {
                         bump: find_handshake_pda(&s.mint, 0, 0).1,
                         interface: 0,
                         raw_type: 0,
-                        mode: MODE_TRANSFER,
+                        mode,
                         acknowledged: 0,
                         padding: [0; 2],
                         mint: s.mint,
                         token_program: s.mint_program,
                         proposer: s.holder,
-                        receiver: s.receiver,
+                        receiver: s.args.receiver.unwrap_or_default(),
                         rent_payer: s.payer,
                         not_before: s.args.not_before.to_le_bytes(),
                         expires_at: s.args.expires_at.to_le_bytes(),
@@ -176,14 +182,24 @@ fn run_trace(s: &mut Scenario, steps: &[Step]) {
                 Execute | Cancel | Decline | Expire => {
                     old_slot = u64::from_le_bytes(record.take().unwrap().created_slot);
                     if matches!(step.action, Execute) {
-                        mint.data[4..36].copy_from_slice(s.receiver.as_ref());
-                        std::mem::swap(&mut s.holder, &mut s.receiver);
+                        if transfer {
+                            mint.data[4..36].copy_from_slice(s.receiver.as_ref());
+                            std::mem::swap(&mut s.holder, &mut s.receiver);
+                        } else {
+                            mint.data[..36].fill(0);
+                            renounced = true;
+                        }
                     }
                 }
                 Advance(_) => unreachable!(),
             }
         }
-        assert_eq!(s.account(s.mint), mint, "mint at step {index}");
+        let mut actual_mint = s.account(s.mint);
+        if renounced {
+            // COption::None fixes the tag, not the unused pubkey bytes.
+            actual_mint.data[4..36].fill(0);
+        }
+        assert_eq!(actual_mint, mint, "mint at step {index}");
         if let Some(expected) = record {
             assert_eq!(s.state(), expected, "record at step {index}");
             assert_eq!(s.account(s.record).owner, ID);
