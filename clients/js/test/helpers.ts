@@ -17,6 +17,7 @@ import {
     generateKeyPairSigner,
     lamports,
     pipe,
+    setTransactionMessageConfig,
     setTransactionMessageFeePayerSigner,
     signTransactionMessageWithSigners,
 } from '@solana/kit';
@@ -37,7 +38,7 @@ const deploy = path.resolve(__dirname, '../../../target/deploy');
 export async function setup(tokenProgram: Address) {
     const client = await createClient()
         .use(generatedSigner())
-        .use(litesvm())
+        .use(litesvm({ transactionConfig: { version: 1 } }))
         .use(airdropSigner(lamports(1_000_000_000n)));
     client.svm.addProgramFromFile(
         TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
@@ -97,10 +98,16 @@ export function executeInput(s: Scenario, createdSlot: bigint) {
 
 export async function sign(s: Scenario, instructions: readonly Instruction[]) {
     const message = pipe(
-        createTransactionMessage({ version: 0 }),
+        createTransactionMessage({ version: 1 }),
         tx => setTransactionMessageFeePayerSigner(s.client.payer, tx),
         tx => s.client.svm.setTransactionMessageLifetimeUsingLatestBlockhash(tx),
         tx => appendTransactionMessageInstructions(instructions, tx),
+        // Unset v1 limits are zero, not runtime defaults.
+        tx =>
+            setTransactionMessageConfig(
+                { computeUnitLimit: 1_400_000, loadedAccountsDataSizeLimit: 64 * 1024 * 1024 },
+                tx,
+            ),
     );
     return await signTransactionMessageWithSigners(message);
 }

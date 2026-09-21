@@ -6,4 +6,6 @@ mod execute;
 mod expire;
 mod lifecycle;
 mod propose;
+mod receiver_fuzz;
+mod sequence_fuzz;
 mod validation;

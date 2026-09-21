@@ -53,6 +53,8 @@ jobs:
           key: ${{ steps.token-cache.outputs.key }}
 
       - name: Test
+        env:
+          RUST_LOG: error
         run: make test-interface test-program test-clients-rust
 
       - name: Check CU benchmarks
