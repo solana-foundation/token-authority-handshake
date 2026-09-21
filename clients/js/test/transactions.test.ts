@@ -51,7 +51,18 @@ it('detects a stale proposal and cancels it with the new holder', async () => {
     await s.client.sendTransaction([propose(s)]);
     const record = (await fetchHandshake(s.client.rpc, s.handshake)).data;
     const currentAuthority = async () => unwrapOption((await fetchMint(s.client.rpc, s.mint)).data.mintAuthority);
-    expect(isHandshakeStale(record, await currentAuthority())).toBe(false);
+    const current = async () => ({
+        interface: 0,
+        rawType: AuthorityType.MintTokens,
+        authority: await currentAuthority(),
+    });
+    expect(isHandshakeStale(record, await current())).toBe(false);
+    expect(() =>
+        isHandshakeStale(record, { ...record, rawType: AuthorityType.FreezeAccount, authority: record.proposer }),
+    ).toThrow('different interface or raw type');
+    expect(() => isHandshakeStale(record, { ...record, interface: 1, authority: record.proposer })).toThrow(
+        'different interface or raw type',
+    );
     await s.client.sendTransaction([
         getSetAuthorityInstruction(
             {
@@ -63,7 +74,7 @@ it('detects a stale proposal and cancels it with the new holder', async () => {
             { programAddress: s.tokenProgram },
         ),
     ]);
-    expect(isHandshakeStale(record, await currentAuthority())).toBe(true);
+    expect(isHandshakeStale(record, await current())).toBe(true);
     await s.client.sendTransaction([
         getCancelInstruction({
             ...executeInput(s, record.createdSlot),
@@ -97,6 +108,8 @@ it('submits a renouncement with a null receiver', async () => {
     await s.client.sendTransaction([getExecuteInstruction(executeInput(s, record.createdSlot))]);
     const currentAuthority = unwrapOption((await fetchMint(s.client.rpc, s.mint)).data.mintAuthority);
     expect(currentAuthority).toBeNull();
-    expect(isHandshakeStale(record, currentAuthority)).toBe(true);
+    expect(
+        isHandshakeStale(record, { interface: 0, rawType: AuthorityType.MintTokens, authority: currentAuthority }),
+    ).toBe(true);
     expect(s.client.svm.getAccount(s.handshake).exists).toBe(false);
 });

@@ -83,24 +83,30 @@ the program suite.
 ## TypeScript client
 
 The client exports the generated instruction builders, PDA derivation, account
-fetchers and program errors, plus three small helpers:
+fetchers and program errors, plus a checked record reader and three small helpers.
+Use `fetchCheckedHandshake` or `decodeCheckedHandshake` for records: the generated
+fetchers decode any account without checking its owner, length or discriminator.
 
-- `getAuthorityTypeName(rawType)` names interface 0 (SetAuthority) types and falls
-  back to `AuthorityType N`. Integrations should warn when
-  `AUTHORITY_TYPE_NAMES[rawType]` is undefined; a known name does not imply support
-  by a particular mint or by the handshake.
-- `isHandshakeStale(record, currentAuthority)` compares the proposer with the
-  current holder of the record's exact interface/type. Read that holder from the
-  mint first, using `null` for a renounced authority. This does not check expiry.
+The program and clients target the compiled program ID. The generated builders'
+`programAddress` override does not make this binary work at another address;
+`getAcknowledgeAndExecuteInstructions` rejects a different program address.
+
+- `getAuthorityTypeName(record)` names the authority from its interface and raw
+  type, preserving unknown values in a fallback label. A known name does not
+  imply support by a particular mint or by the handshake.
+- `isHandshakeStale(record, { interface, rawType, authority })` compares the
+  proposer with the current holder of the record's exact interface/type and throws
+  if the holder was read for a different one. Read that holder from the mint first,
+  using `null` for a renounced authority. This does not check expiry.
 - `getAcknowledgeAndExecuteInstructions(input)` returns the two instructions in
   execution order for an existing, unacknowledged transfer proposal.
 
 With `rpc`, the handshake address, and the holder/receiver Kit signers available:
 
 ```ts
-import { fetchHandshake, getAcknowledgeAndExecuteInstructions } from '@hoodieshq/token-authority-handshake';
+import { fetchCheckedHandshake, getAcknowledgeAndExecuteInstructions } from '@hoodieshq/token-authority-handshake';
 
-const { data: record } = await fetchHandshake(rpc, handshake);
+const { data: record } = await fetchCheckedHandshake(rpc, handshake);
 const instructions = getAcknowledgeAndExecuteInstructions({
     handshake,
     mint: record.mint,

@@ -5,6 +5,7 @@ import {
     type ExecuteInput,
     getAcknowledgeInstruction,
     getExecuteInstruction,
+    TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS,
 } from './generated';
 
 export type AcknowledgeAndExecuteInput = Omit<ExecuteInput, 'multisigSigners'> & {
@@ -22,6 +23,9 @@ export function getAcknowledgeAndExecuteInstructions(
     input: AcknowledgeAndExecuteInput,
     config?: { programAddress?: Address },
 ) {
+    if (config?.programAddress !== undefined && config.programAddress !== TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS) {
+        throw new Error('Unsupported handshake program address');
+    }
     return [
         getAcknowledgeInstruction({ ...input, multisigSigners: input.receiverMultisigSigners }, config),
         getExecuteInstruction({ ...input, multisigSigners: input.currentAuthorityMultisigSigners }, config),

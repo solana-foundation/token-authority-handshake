@@ -134,6 +134,23 @@ fn handshake_codec_matches_interface_golden_bytes() {
 }
 
 #[test]
+fn from_account_checks_owner_length_and_discriminator() {
+    let bytes = fixtures::bytes("handshake");
+    assert_eq!(
+        Handshake::from_account(&ID, &bytes).unwrap(),
+        Handshake::from_bytes(&bytes).unwrap()
+    );
+    // System-owned account with plausible bytes, which from_bytes accepts.
+    assert!(Handshake::from_account(&Address::default(), &bytes).is_err());
+    assert!(Handshake::from_account(&ID, &bytes[..bytes.len() - 1]).is_err());
+    assert!(Handshake::from_account(&ID, &[bytes.as_slice(), &[0]].concat()).is_err());
+    assert!(Handshake::from_account(&ID, &[]).is_err());
+    let mut wrong_discriminator = bytes;
+    wrong_discriminator[0] = 0;
+    assert!(Handshake::from_account(&ID, &wrong_discriminator).is_err());
+}
+
+#[test]
 fn window_constants_match_shared_contract() {
     let values = fixtures::values();
     assert_eq!(MAX_WINDOW, values["max_window"].as_i64().unwrap());

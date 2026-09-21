@@ -16,7 +16,14 @@ use {
 #[test_matrix([TOKEN, TOKEN_2022])]
 fn prefunded_record_and_failed_holder_proof(mint_program: Address) {
     let rent = Rent::default().minimum_balance(192);
-    for funding in [0, 1, rent, rent.checked_add(1).unwrap()] {
+    // rent - 1 pins the shortfall boundary: the payer tops up exactly one lamport.
+    for funding in [
+        0,
+        1,
+        rent.checked_sub(1).unwrap(),
+        rent,
+        rent.checked_add(1).unwrap(),
+    ] {
         let s = Scenario::new(mint_program);
         s.store(s.record, wallet(funding));
         let before = s.account(s.payer).lamports;
@@ -110,6 +117,51 @@ fn bad_dispatch_receiver_and_mint(mint_program: Address) {
 }
 
 #[test_matrix([TOKEN, TOKEN_2022])]
+fn foreign_mint_owner_is_rejected_before_any_cpi(mint_program: Address) {
+    let s = Scenario::new(mint_program);
+    let valid = s.account(s.mint);
+    let foreign = Address::new_unique();
+    let mut account = valid.clone();
+    account.owner = foreign;
+    s.store(s.mint, account);
+    // token_program equals the mint owner, so only the allowlist can reject.
+    let mut ix = s.propose_ix();
+    ix.accounts[4].pubkey = foreign;
+    let result = s.run(&ix, Err(Error::InvalidTokenProgram.into()));
+    assert!(result.inner_instructions.is_empty());
+    // Control: the same mint under its real owner is accepted.
+    s.store(s.mint, valid);
+    s.propose();
+}
+
+#[test]
+fn extended_mint_checks_account_type_length_and_owner() {
+    // Control: an extended Token-2022 mint is accepted.
+    let s = Scenario::new(TOKEN_2022);
+    s.store(s.mint, extension_mint(&s, 3, s.holder.as_ref()));
+    s.propose();
+    // Each fixture differs from the control in one clause: account type
+    // (uninitialized, token account), multisig length, or legacy owner.
+    for (mint_program, account_type, multisig_len) in [
+        (TOKEN_2022, 0, false),
+        (TOKEN_2022, 2, false),
+        (TOKEN_2022, 1, true),
+        (TOKEN, 1, false),
+    ] {
+        let s = Scenario::new(mint_program);
+        let mut account = extension_mint(&s, 3, s.holder.as_ref());
+        account.owner = mint_program;
+        account.data[165] = account_type;
+        if multisig_len {
+            account.data.resize(355, 0);
+        }
+        s.store(s.mint, account);
+        let result = s.run(&s.propose_ix(), Err(Error::InvalidMint.into()));
+        assert!(result.inner_instructions.is_empty());
+    }
+}
+
+#[test_matrix([TOKEN, TOKEN_2022])]
 fn invalid_windows_and_cooling(mint_program: Address) {
     for (start, end) in [
         (0, NOW),
@@ -122,8 +174,13 @@ fn invalid_windows_and_cooling(mint_program: Address) {
         let mut s = Scenario::new(mint_program);
         s.args.not_before = start;
         s.args.expires_at = end;
-        s.run(&s.propose_ix(), Err(Error::InvalidWindow.into()));
+        let result = s.run(&s.propose_ix(), Err(Error::InvalidWindow.into()));
+        assert!(result.inner_instructions.is_empty());
     }
+    // Boundary control for (NOW - 1): a transfer may start at the current time.
+    let mut s = Scenario::new(mint_program);
+    s.args.not_before = NOW;
+    s.propose();
     let mut s = Scenario::new(mint_program);
     s.args.receiver = None;
     s.args.not_before = NOW + MIN_COOLING - 1;

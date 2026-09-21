@@ -86,7 +86,10 @@ jobs:
       - name: Generate IDL and clients
         run: make generate-clients
       - name: Check generated files
-        run: git diff --exit-code -- idl.json clients/js/src/generated clients/rust/src/generated
+        run: |
+          generated_changes=$(git status --porcelain --untracked-files=all -- idl.json clients/js/src/generated clients/rust/src/generated)
+          printf '%s\n' "$generated_changes"
+          test -z "$generated_changes"
 
   js:
     name: JS
@@ -111,3 +114,4 @@ jobs:
       - run: pnpm format
       - run: pnpm lint
       - run: pnpm test
+      - run: pnpm build

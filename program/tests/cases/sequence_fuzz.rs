@@ -1,9 +1,12 @@
 use {
     crate::helpers::*,
     bolero::TypeGenerator,
+    mollusk_svm::result::ProgramResult,
+    solana_program_error::ProgramError,
     solana_rent::Rent,
     token_authority_handshake_interface::{
         ID, MIN_COOLING,
+        error::HandshakeError as Error,
         pda::find_handshake_pda,
         state::{Handshake, MODE_RENOUNCE, MODE_TRANSFER},
     },
@@ -107,19 +110,51 @@ fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
             s.time(now.checked_add(elapsed).unwrap());
             continue;
         }
-        let timely = record.is_some_and(|r| now <= i64::from_le_bytes(r.expires_at));
+        let live = record.is_some();
+        let expired = record.is_some_and(|r| now > i64::from_le_bytes(r.expires_at));
+        let early = record.is_some_and(|r| now < i64::from_le_bytes(r.not_before));
         let acknowledged = record.is_some_and(|r| r.acknowledged == 1);
-        let ready = record.is_some_and(|r| now >= i64::from_le_bytes(r.not_before));
-        let expected = match step.action {
-            Propose => record.is_none() && !renounced,
-            Acknowledge => transfer && record.is_some() && !acknowledged && timely,
-            Execute => (!transfer || acknowledged) && timely && ready,
-            Cancel => record.is_some(),
-            Decline => transfer && record.is_some(),
-            Expire => record.is_some() && !timely,
+        let slot_bound = matches!(step.action, Acknowledge | Execute | Decline);
+        // Every guard the model knows to be violated. Which of several fires
+        // first is an implementation detail; a lone violation pins the error.
+        let violations: Vec<ProgramError> = match step.action {
+            Propose => vec![
+                (live, Error::ProposalExists.into()),
+                (
+                    renounced,
+                    spl_token_interface::error::TokenError::FixedSupply.into(),
+                ),
+            ],
+            _ if !live => vec![(true, ProgramError::IllegalOwner)],
+            Acknowledge => vec![
+                (!transfer, Error::NotTransfer.into()),
+                (acknowledged, Error::AlreadyAcknowledged.into()),
+                (expired, Error::Expired.into()),
+            ],
+            Execute => vec![
+                (transfer && !acknowledged, Error::NotAcknowledged.into()),
+                (early, Error::TooEarly.into()),
+                (expired, Error::Expired.into()),
+            ],
+            Expire => vec![(!expired, Error::NotExpired.into())],
+            Decline => vec![(!transfer, Error::NotTransfer.into())],
+            Cancel => vec![],
             Advance(_) => unreachable!(),
-        } && (!step.unsigned || matches!(step.action, Expire))
-            && (!step.stale || !matches!(step.action, Acknowledge | Execute | Decline));
+        }
+        .into_iter()
+        .chain([
+            (
+                live && slot_bound && step.stale,
+                Error::ProposalMismatch.into(),
+            ),
+            (
+                step.unsigned && !matches!(step.action, Expire),
+                ProgramError::MissingRequiredSignature,
+            ),
+        ])
+        .filter_map(|(violated, error)| violated.then_some(error))
+        .collect();
+        let expected = violations.is_empty();
         let mut ix = match step.action {
             Propose => {
                 s.args.receiver = transfer.then_some(s.receiver);
@@ -134,7 +169,7 @@ fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
             Expire => s.expire_ix(),
             Advance(_) => unreachable!(),
         };
-        if matches!(step.action, Acknowledge | Execute | Decline) {
+        if slot_bound {
             let slot = if step.stale {
                 old_slot
             } else {
@@ -147,10 +182,13 @@ fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
         }
         let before = s.ctx.account_store.borrow().clone();
         let result = s.ctx.process_instruction(&ix);
-        assert_eq!(
-            result.program_result.is_ok(),
-            expected,
-            "step {index}: {steps:?}; {:?}",
+        assert!(
+            match &result.program_result {
+                ProgramResult::Success => expected,
+                ProgramResult::Failure(error) => violations.contains(error),
+                ProgramResult::UnknownError(_) => false,
+            },
+            "step {index}: {steps:?}; {:?}, expected one of {violations:?}",
             result.program_result
         );
         if !expected {
