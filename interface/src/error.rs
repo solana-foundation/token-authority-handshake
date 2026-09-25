@@ -24,11 +24,7 @@ pub enum HandshakeError {
     InvalidReceiver = 6004,
     #[cfg_attr(feature = "codama", codama(error("Invalid proposal window")))]
     InvalidWindow = 6005,
-    #[cfg_attr(
-        feature = "codama",
-        codama(error("Renounce cooling period is too short"))
-    )]
-    CoolingPeriodTooShort = 6006,
+    // 6006 is reserved; keep the remaining error codes stable.
     #[cfg_attr(feature = "codama", codama(error("Invalid handshake account")))]
     InvalidHandshakeAccount = 6007,
     #[cfg_attr(

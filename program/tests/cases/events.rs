@@ -5,7 +5,7 @@ use {
     solana_instruction::{AccountMeta, Instruction},
     solana_program_error::ProgramError,
     token_authority_handshake_interface::{
-        ID, MIN_COOLING,
+        ID,
         events::*,
         pda::EVENT_AUTHORITY,
         state::{INTERFACE_SET_AUTHORITY, MODE_RENOUNCE, MODE_TRANSFER},
@@ -127,14 +127,11 @@ fn successful_instructions_emit_verified_fields_after_mutation_and_closure() {
 fn renounce_events_encode_no_receiver() {
     let mut s = Scenario::new(TOKEN);
     s.args.receiver = None;
-    s.args.not_before = NOW + MIN_COOLING;
-    s.args.expires_at = NOW + 2 * DAY;
     let HandshakeEvent::Proposed(event) = emitted(&s.run(&s.propose_ix(), Ok(()))) else {
         panic!("expected Proposed")
     };
     assert_eq!(event.mode, MODE_RENOUNCE);
     assert_eq!(event.receiver, Address::default());
-    s.time(NOW + MIN_COOLING);
     let HandshakeEvent::Executed(event) = emitted(&s.run(&s.execute_ix(), Ok(()))) else {
         panic!("expected Executed")
     };

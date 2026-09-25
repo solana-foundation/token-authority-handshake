@@ -1391,12 +1391,6 @@
       },
       {
         "kind": "errorNode",
-        "name": "coolingPeriodTooShort",
-        "code": 6006,
-        "message": "Renounce cooling period is too short"
-      },
-      {
-        "kind": "errorNode",
         "name": "invalidHandshakeAccount",
         "code": 6007,
         "message": "Invalid handshake account"

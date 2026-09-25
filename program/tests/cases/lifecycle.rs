@@ -11,7 +11,7 @@ use {
     solana_rent::Rent,
     test_case::test_matrix,
     token_authority_handshake_interface::{
-        ID, MIN_COOLING,
+        ID,
         error::HandshakeError as Error,
         events::HandshakeEvent,
         pda::find_handshake_pda,
@@ -75,22 +75,17 @@ fn transfer_lifecycle(mint_program: Address) {
 }
 
 #[test_matrix([TOKEN, TOKEN_2022])]
-fn renounce_requires_cooling_and_is_irreversible(mint_program: Address) {
+fn renounce_is_irreversible(mint_program: Address) {
     let mut s = Scenario::new(mint_program);
     s.args.receiver = None;
-    s.args.not_before = NOW + MIN_COOLING;
-    s.args.expires_at = NOW + 2 * DAY;
     s.propose();
     assert_eq!(s.state().mode, MODE_RENOUNCE);
     assert_eq!(s.state().receiver, Address::default());
     s.run(&s.acknowledge_ix(), Err(Error::NotTransfer.into()));
-    s.run(&s.execute_ix(), Err(Error::TooEarly.into()));
-    s.time(NOW + MIN_COOLING);
     s.run(&s.execute_ix(), Ok(()));
     // None is a zero four-byte COption tag; stale pubkey bytes are unspecified.
     assert_eq!(&s.account(s.mint).data[..4], &[0; 4]);
     s.args.receiver = Some(s.receiver);
-    s.args.not_before = 0;
     // SPL Token FixedSupply. A cleared mint authority cannot be restored.
     s.run(&s.propose_ix(), Err(ProgramError::Custom(5)));
 }
@@ -261,8 +256,6 @@ fn metadata_and_group_real_cpi_lifecycle(interface: u8) {
         let mut s = extension_scenario(interface);
         if renounce {
             s.args.receiver = None;
-            s.args.not_before = NOW + MIN_COOLING;
-            s.args.expires_at = NOW + 2 * DAY;
         }
         let before = s.account(s.mint);
         let mut wrong = s.propose_ix();
@@ -273,9 +266,7 @@ fn metadata_and_group_real_cpi_lifecycle(interface: u8) {
         s.run(&s.cancel_ix(), Ok(()));
         assert_eq!(s.account(s.mint), before);
         s.propose();
-        if renounce {
-            s.time(NOW + MIN_COOLING);
-        } else {
+        if !renounce {
             s.acknowledge();
         }
         s.run(&s.execute_ix(), Ok(()));

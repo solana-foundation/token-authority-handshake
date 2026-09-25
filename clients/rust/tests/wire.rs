@@ -3,9 +3,7 @@ mod fixtures;
 
 use {
     solana_address::Address,
-    token_authority_handshake_client::{
-        MAX_WINDOW, MIN_COOLING, accounts::Handshake, instructions::*,
-    },
+    token_authority_handshake_client::{MAX_WINDOW, accounts::Handshake, instructions::*},
     token_authority_handshake_interface::{ID, pda::EVENT_AUTHORITY},
 };
 
@@ -151,10 +149,9 @@ fn from_account_checks_owner_length_and_discriminator() {
 }
 
 #[test]
-fn window_constants_match_shared_contract() {
+fn max_window_matches_shared_contract() {
     let values = fixtures::values();
     assert_eq!(MAX_WINDOW, values["max_window"].as_i64().unwrap());
-    assert_eq!(MIN_COOLING, values["min_cooling"].as_i64().unwrap());
 }
 
 #[test]
