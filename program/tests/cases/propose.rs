@@ -161,8 +161,8 @@ fn extended_mint_checks_account_type_length_and_owner() {
     }
 }
 
-#[test_matrix([TOKEN, TOKEN_2022])]
-fn invalid_windows(mint_program: Address) {
+#[test_matrix([TOKEN, TOKEN_2022], [false, true])]
+fn invalid_windows(mint_program: Address, renounce: bool) {
     for (start, end) in [
         (0, NOW),
         (0, NOW - 1),
@@ -172,13 +172,19 @@ fn invalid_windows(mint_program: Address) {
         (NOW + DAY + 1, NOW + DAY),
     ] {
         let mut s = Scenario::new(mint_program);
+        if renounce {
+            s.args.receiver = None;
+        }
         s.args.not_before = start;
         s.args.expires_at = end;
         let result = s.run(&s.propose_ix(), Err(Error::InvalidWindow.into()));
         assert!(result.inner_instructions.is_empty());
     }
-    // Boundary control for (NOW - 1): a transfer may start at the current time.
+    // Boundary control for (NOW - 1): either mode may start at the current time.
     let mut s = Scenario::new(mint_program);
+    if renounce {
+        s.args.receiver = None;
+    }
     s.args.not_before = NOW;
     s.propose();
     s.time(i64::MAX);
