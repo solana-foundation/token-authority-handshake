@@ -197,7 +197,6 @@ fn stable_error_codes() {
         (InvalidMint, 6003),
         (InvalidReceiver, 6004),
         (InvalidWindow, 6005),
-        (CoolingPeriodTooShort, 6006),
         (InvalidHandshakeAccount, 6007),
         (ProposalMismatch, 6008),
         (NotTransfer, 6009),
@@ -217,14 +216,10 @@ fn stable_error_codes() {
 }
 
 #[test]
-fn window_constants_match_shared_contract() {
+fn max_window_matches_shared_contract() {
     let values = fixtures::values();
     assert_eq!(
         token_authority_handshake_interface::MAX_WINDOW,
         values["max_window"].as_i64().unwrap()
-    );
-    assert_eq!(
-        token_authority_handshake_interface::MIN_COOLING,
-        values["min_cooling"].as_i64().unwrap()
     );
 }

@@ -15,7 +15,7 @@ import {
     getExpireInstruction,
     isHandshakeStale,
 } from '../src';
-import { DAY, executeInput, propose, setup, TOKEN } from './helpers';
+import { executeInput, propose, setup, TOKEN } from './helpers';
 
 it.each([TOKEN, TOKEN_2022_PROGRAM_ADDRESS])(
     'transfers with three separately signed transactions: %s',
@@ -99,12 +99,8 @@ it('submits Expire with only the fee payer signing', async () => {
 
 it('submits a renouncement with a null receiver', async () => {
     const s = await setup(TOKEN_2022_PROGRAM_ADDRESS);
-    const notBefore = s.client.svm.getClock().unixTimestamp + DAY;
-    await s.client.sendTransaction([propose(s, { receiver: null, notBefore, expiresAt: notBefore + DAY })]);
+    await s.client.sendTransaction([propose(s, { receiver: null })]);
     const record = (await fetchHandshake(s.client.rpc, s.handshake)).data;
-    const clock = s.client.svm.getClock();
-    clock.unixTimestamp = notBefore + 1n;
-    s.client.svm.setClock(clock);
     await s.client.sendTransaction([getExecuteInstruction(executeInput(s, record.createdSlot))]);
     const currentAuthority = unwrapOption((await fetchMint(s.client.rpc, s.mint)).data.mintAuthority);
     expect(currentAuthority).toBeNull();

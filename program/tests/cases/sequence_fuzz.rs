@@ -5,7 +5,7 @@ use {
     solana_program_error::ProgramError,
     solana_rent::Rent,
     token_authority_handshake_interface::{
-        ID, MIN_COOLING,
+        ID,
         error::HandshakeError as Error,
         pda::find_handshake_pda,
         state::{Handshake, MODE_RENOUNCE, MODE_TRANSFER},
@@ -96,8 +96,6 @@ fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
     let mut old_slot = SLOT;
     let transfer = mode == MODE_TRANSFER;
     let mut renounced = false;
-    // Two ticks reach the execution boundary in either mode.
-    let tick = if transfer { 1 } else { MIN_COOLING / 2 };
     s.time(NOW);
     s.ctx.mollusk.sysvars.clock.slot = SLOT;
     for (index, step) in steps.iter().enumerate() {
@@ -106,7 +104,7 @@ fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
         clock.slot = clock.slot.checked_add(1).unwrap();
         let now = clock.unix_timestamp;
         if let Advance(delta) = step.action {
-            let elapsed = i64::from(delta % 6).checked_mul(tick).unwrap();
+            let elapsed = i64::from(delta % 6);
             s.time(now.checked_add(elapsed).unwrap());
             continue;
         }
@@ -158,8 +156,8 @@ fn run_trace(s: &mut Scenario, steps: &[Step], mode: u8) {
         let mut ix = match step.action {
             Propose => {
                 s.args.receiver = transfer.then_some(s.receiver);
-                s.args.not_before = now.checked_add(tick.checked_mul(2).unwrap()).unwrap();
-                s.args.expires_at = now.checked_add(tick.checked_mul(4).unwrap()).unwrap();
+                s.args.not_before = now.checked_add(2).unwrap();
+                s.args.expires_at = now.checked_add(4).unwrap();
                 s.propose_ix()
             }
             Acknowledge => s.acknowledge_ix(),

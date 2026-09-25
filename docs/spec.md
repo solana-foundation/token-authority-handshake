@@ -1,14 +1,14 @@
 # Token Authority Handshake: Program Specification
 
-Last updated: 2026-09-21.
+Last updated: 2026-09-25.
 
 ## 1. Purpose
 
-The program turns Token-2022's one-step `SetAuthority` into a handshake: the current holder proposes a change on-chain, the receiver acknowledges it by proving control of the destination, and the holder executes it inside an agreed window. A mistyped destination cannot be acknowledged by anyone who does not control it, so the proposal expires. Renouncing an authority (`None`) becomes an action with a mandatory cooling period that can be cancelled until executed. The authority stays with its holder and remains usable until Execute applies the change.
+The program turns Token-2022's one-step `SetAuthority` into a handshake: the current holder proposes a change on-chain, the receiver acknowledges it by proving control of the destination, and the holder executes it inside an agreed window. A mistyped destination cannot be acknowledged by anyone who does not control it, so the proposal expires. Renouncing an authority (`None`) becomes a proposal with an optional execution delay that can be cancelled until executed. The authority stays with its holder and remains usable until Execute applies the change.
 
 ## 2. Principle
 
-The program records intent. A Transfer requires receiver acknowledgment and a final holder authorization; Renounce requires a cooling period and a final holder authorization. It never takes custody of an authority and never signs as one. It signs with PDAs only to create its record account and authenticate event self-CPIs. No pass-through execution, no roles, no configuration, no admin.
+The program records intent. A Transfer requires receiver acknowledgment and a final holder authorization; Renounce requires a final holder authorization and allows an optional execution delay. It never takes custody of an authority and never signs as one. It signs with PDAs only to create its record account and authenticate event self-CPIs. No pass-through execution, no roles, no configuration, no admin.
 
 The deployment plan is to make the program immutable after audit by removing its upgrade authority. Subsequent program versions would use a new program ID. Records are transient; no migration mechanism is defined.
 
@@ -36,7 +36,7 @@ struct Handshake {
     proposer: Pubkey,      // holder at Propose; must equal the holder at Execute
     receiver: Pubkey,      // Pubkey::default() for Renounce
     rent_payer: Pubkey,    // receives lamports on close
-    not_before: i64,       // earliest Execute; 0 = none (Transfer only)
+    not_before: i64,       // earliest Execute; 0 = none
     expires_at: i64,       // last time for Acknowledge / Execute; cleanup remains possible
     created_slot: u64,     // Clock::slot at Propose; binds Acknowledge / Execute / Decline to this proposal
 }
@@ -115,7 +115,7 @@ Accounts: `current_authority` · `payer` (signer, writable) · `mint` (writable)
 
 1. `mint.owner` must be one of the two constant program IDs (Token-2022, SPL Token) and `token_program.key == mint.owner`. `mint` must unpack as an initialized Mint (base 82 bytes, or an extension account with account type = Mint); a token account or multisig account is rejected. `interface ∈ {0, 1, 2}`. For `interface == 0`: `raw_type ∉ {2, 3}` (AccountOwner, CloseAccount). For `interface ≠ 0`: `raw_type == 0` and `mint.owner == Token-2022`.
 2. `expires_at ∈ (now, now + MAX_WINDOW]`.
-3. `receiver == None` → `mode = Renounce`, require `not_before ≥ now + MIN_COOLING`. Otherwise `mode = Transfer`, require `not_before == 0` or `now ≤ not_before`. `receiver == Some(Pubkey::default())` is rejected (it would be a disguised Renounce; for interfaces 1 and 2 the zero pubkey encodes `None`), and so is `receiver == current_authority.key` (a self-transfer does not change the authority). Both fail with `InvalidReceiver`.
+3. `receiver == None` → `mode = Renounce`. Otherwise `mode = Transfer`. Both modes require `not_before == 0` or `now ≤ not_before`. `receiver == Some(Pubkey::default())` is rejected (it would be a disguised Renounce; for interfaces 1 and 2 the zero pubkey encodes `None`), and so is `receiver == current_authority.key` (a self-transfer does not change the authority). Both fail with `InvalidReceiver`.
 4. Require `not_before < expires_at`.
 5. Create the record: `proposer = current_authority.key`, `receiver`, `rent_payer = payer.key`, `acknowledged = 0`, timestamps, `created_slot = Clock::slot`. If the PDA already holds lamports (prefunded by a third party), transfer the shortfall to rent exemption from `payer`, then `allocate` and `assign` the account with the PDA signature, instead of `create_account`; otherwise anyone could block Propose for a given authority by sending one lamport to its derivable address. Prefunded lamports go to `rent_payer` on close, not their sender. The named `system_program` account is not checked; System CPIs target its constant ID and rely on the runtime to resolve that program.
 6. Holder proof: no-op CPI per the dispatch table, current → current, with `current_authority` and `remaining` passed through. The authority does not move.
@@ -167,7 +167,7 @@ Accounts: `handshake` (writable) · `rent_payer` (writable) · `event_authority`
 
 On every close path the `rent_payer` account must match the one stored in the record; permissionless Expire does not choose where lamports go.
 
-Six business instructions, an internal event handler, and one function that builds an authority-update CPI from `(interface, raw_type, current, new_authority)`. Acknowledge and Execute can share a transaction. Propose can share one with Acknowledge, Execute or Decline when the later instruction supplies the matching slot. An off-chain sender can predict the landing slot; a CPI caller can read the Clock during execution. A wrong `created_slot` fails the transaction with `ProposalMismatch`. The program enforces no minimum pending time for a Transfer.
+Six business instructions, an internal event handler, and one function that builds an authority-update CPI from `(interface, raw_type, current, new_authority)`. Acknowledge and Execute can share a transaction. Propose can share one with Acknowledge, Execute or Decline when the later instruction supplies the matching slot. An off-chain sender can predict the landing slot; a CPI caller can read the Clock during execution. A wrong `created_slot` fails the transaction with `ProposalMismatch`. The program enforces no minimum pending time for either Transfer or Renounce.
 
 Closed mint: if the mint is closed (CloseMint) while a record is open, Cancel cannot succeed (the no-op CPI has no mint to act on); the receiver can still clear a Transfer record with Decline, or anyone can use Expire after `expires_at`. Neither Decline nor Expire takes a mint account. The same holds when the authority is cleared by a raw `SetAuthority` to `None` while a record is open: Cancel and Execute fail in the token program, and a Renounce record then resolves only through Expire.
 
@@ -195,7 +195,7 @@ Compatibility contract: the items above are behavior of an upgradeable program t
 5. One record per `(mint, interface, raw_type)`; a repeated Propose fails on account creation. For interfaces 1 and 2 this depends on `raw_type == 0` being enforced.
 6. Acknowledge, Execute and Decline are bound to a specific proposal via `created_slot`; an authorization prepared for an earlier proposal cannot act on a later one (same-slot re-creation excepted, section 5).
 7. Every record is resolvable without trusting anyone: the current holder via Cancel while the authority exists and the mint is open; the proven receiver of a Transfer via Decline at any time before close, whether acknowledged or not; anyone via Expire after `expires_at`. Every close returns all record lamports to its stored `rent_payer`.
-8. Only Execute in Renounce mode clears an authority through this program, after the cooling period and a holder proof. A cleared authority cannot be restored by the supported token implementation.
+8. Only Execute in Renounce mode clears an authority through this program, within the chosen execution window and with a holder proof. A cleared authority cannot be restored by the supported token implementation.
 9. The token program IDs are constants (Token-2022, SPL Token); a mint owned by any other program is rejected, and every authority-update CPI targets the mint's own program. Time comes only from the Clock sysvar.
 10. The program binds holder-side accounts to the recorded terms and delegates proof of the holder's authority to the token program. Receiver proof at Acknowledge and Decline is checked by the handshake. Event-authority signature verification authenticates only the internal event handler.
 11. Enforcement is opt-in: the holder retains raw `SetAuthority`. The program guarantees the behavior of changes executed through it and the integrity of its records, not that the holder uses it.
@@ -217,7 +217,7 @@ Deployment: devnet → audit → mainnet → burn upgrade authority.
 
 Kept in sync with the proposal.
 
-1. Window constants. `MAX_WINDOW` (30 days) and `MIN_COOLING` (24 hours) are program constants. Two governance rounds on the holder side plus one on the receiver side fit in 30 days; if SF wants longer, change the constant before deploy.
+1. Proposal lifetime. `MAX_WINDOW` (30 days) is a program constant. Two governance rounds on the holder side plus one on the receiver side fit in 30 days; if SF wants longer, change the constant before deploy.
 2. Program ID and audit. Whose program ID hosts the deployment and who runs the audit. Preference: a Solana Foundation program ID, immutable after audit.
 
 ## Appendix A. Instruction encoding
@@ -246,8 +246,8 @@ Custom program errors use codes 6000–6019, returned as `ProgramError::Custom(c
 | 6002 | `InvalidTokenProgram` | Propose: mint owner not a token program, or `token_program ≠ mint.owner`, or interfaces 1 and 2 on a legacy mint; Execute, Cancel: `token_program ≠ handshake.token_program` |
 | 6003 | `InvalidMint` | Propose: account does not unpack as an initialized Mint |
 | 6004 | `InvalidReceiver` | Propose: zero receiver or receiver equal to the current holder |
-| 6005 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or transfer `not_before` in the past |
-| 6006 | `CoolingPeriodTooShort` | Propose: renounce with `not_before < now + MIN_COOLING` |
+| 6005 | `InvalidWindow` | Propose: `expires_at` outside `(now, now + MAX_WINDOW]`, `not_before ≥ expires_at`, or nonzero `not_before` in the past |
+| 6006 | Reserved | Removed; remaining error codes retain their values |
 | 6007 | `InvalidHandshakeAccount` | Propose: `handshake` is not the PDA; later: wrong size or discriminator, or `mint ≠ handshake.mint` |
 | 6008 | `ProposalMismatch` | Acknowledge, Execute, Decline: `created_slot` mismatch |
 | 6009 | `NotTransfer` | Acknowledge or Decline on a renounce |

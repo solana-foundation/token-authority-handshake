@@ -6,7 +6,7 @@ use {
     spl_token_interface::error::TokenError,
     test_case::test_matrix,
     token_authority_handshake_interface::{
-        MAX_WINDOW, MIN_COOLING,
+        MAX_WINDOW,
         error::HandshakeError as Error,
         pda::find_handshake_pda,
         state::{INTERFACE_GROUP, INTERFACE_METADATA},
@@ -162,7 +162,7 @@ fn extended_mint_checks_account_type_length_and_owner() {
 }
 
 #[test_matrix([TOKEN, TOKEN_2022])]
-fn invalid_windows_and_cooling(mint_program: Address) {
+fn invalid_windows(mint_program: Address) {
     for (start, end) in [
         (0, NOW),
         (0, NOW - 1),
@@ -181,11 +181,6 @@ fn invalid_windows_and_cooling(mint_program: Address) {
     let mut s = Scenario::new(mint_program);
     s.args.not_before = NOW;
     s.propose();
-    let mut s = Scenario::new(mint_program);
-    s.args.receiver = None;
-    s.args.not_before = NOW + MIN_COOLING - 1;
-    s.args.expires_at = NOW + 2 * DAY;
-    s.run(&s.propose_ix(), Err(Error::CoolingPeriodTooShort.into()));
     s.time(i64::MAX);
     s.run(&s.propose_ix(), Err(ProgramError::ArithmeticOverflow));
 }

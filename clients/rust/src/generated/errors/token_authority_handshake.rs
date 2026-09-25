@@ -27,9 +27,6 @@ pub enum TokenAuthorityHandshakeError {
     /// 6005 - Invalid proposal window
     #[error("Invalid proposal window")]
     InvalidWindow = 0x1775,
-    /// 6006 - Renounce cooling period is too short
-    #[error("Renounce cooling period is too short")]
-    CoolingPeriodTooShort = 0x1776,
     /// 6007 - Invalid handshake account
     #[error("Invalid handshake account")]
     InvalidHandshakeAccount = 0x1777,

@@ -5,7 +5,7 @@ use {
     solana_program_error::ProgramError,
     test_case::test_matrix,
     token_authority_handshake_interface::{
-        ID, MIN_COOLING,
+        ID,
         error::HandshakeError as Error,
         state::{INTERFACE_GROUP, INTERFACE_METADATA},
     },
@@ -63,8 +63,6 @@ fn binds_receiver_signature_slot_and_rent_payer() {
 fn rejects_renounce() {
     let mut s = Scenario::new(TOKEN);
     s.args.receiver = None;
-    s.args.not_before = NOW + MIN_COOLING;
-    s.args.expires_at = NOW + 2 * DAY;
     s.propose();
     s.run(&s.decline_ix(), Err(Error::NotTransfer.into()));
 }

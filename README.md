@@ -2,8 +2,8 @@
 
 An opt-in protocol for transferring and renouncing mint authorities on Solana.
 The current holder proposes a change, the receiver acknowledges it, and the
-holder executes it within an agreed window. Renouncement has a mandatory cooling
-period and no receiver.
+holder executes it within an agreed window. Renouncement has no receiver and can
+execute immediately or after a holder-selected delay.
 
 Supports SPL Token and Token-2022 mint authorities, plus Token-2022 metadata and
 group update authorities. The [specification](docs/spec.md) defines the complete
@@ -38,8 +38,8 @@ in different slots. See the [record layout](docs/spec.md#3-accounts) and
 Transfer:  Propose -> Acknowledge -> Execute -> closed
            holder    receiver       holder
 
-Renounce:  Propose -> wait at least 24 hours -> Execute -> closed
-           holder                             holder
+Renounce:  Propose -> Execute -> closed
+           holder    holder
 
 While open:
   Cancel  -> current holder closes either mode with an authority proof
@@ -73,8 +73,8 @@ errors are in the [instruction reference](docs/spec.md#6-instructions).
 
 - **Time.** Execute accepts `not_before <= now <= expires_at`; Expire requires
   `now > expires_at`. Acknowledge can precede `not_before`. Time comes from the
-  cluster Clock. Proposals expire within 30 days; Renounce requires at least
-  24 hours between proposal creation and the earliest execution.
+  cluster Clock. Proposals expire within 30 days. In either mode, `not_before = 0`
+  allows immediate execution; a future timestamp adds a voluntary delay.
 - **Authority support.** Interface 0 uses the mint's `SetAuthority` types, excluding
   token-account owner and close authority. Interfaces 1 and 2 update Token-2022
   metadata and group authority and require direct signers. Native multisig support

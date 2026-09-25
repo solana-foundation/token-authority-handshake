@@ -15,7 +15,6 @@ import {
     getTokenAuthorityHandshakeErrorMessage,
     isTokenAuthorityHandshakeError,
     MAX_WINDOW,
-    MIN_COOLING,
     TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_INTERFACE,
     TOKEN_AUTHORITY_HANDSHAKE_ERROR__INVALID_RECEIVER,
     TOKEN_AUTHORITY_HANDSHAKE_ERROR__PROPOSAL_EXISTS,
@@ -79,9 +78,8 @@ it('the Handshake codec matches the interface golden bytes', () => {
     expect(new Uint8Array(getHandshakeEncoder().encode(expected))).toEqual(bytes('handshake'));
 });
 
-it('window constants match the shared contract', () => {
+it('maximum proposal lifetime matches the shared contract', () => {
     expect(MAX_WINDOW).toBe(BigInt(fixtures.max_window));
-    expect(MIN_COOLING).toBe(BigInt(fixtures.min_cooling));
 });
 
 it('distinguishes handshake errors from propagated System and Token errors', () => {

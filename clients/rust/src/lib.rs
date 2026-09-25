@@ -9,7 +9,7 @@ pub mod generated;
 pub use {
     generated::*,
     token_authority_handshake_interface::{
-        MAX_WINDOW, MIN_COOLING, events,
+        MAX_WINDOW, events,
         pda::{EVENT_AUTHORITY, EVENT_AUTHORITY_BUMP},
     },
 };

@@ -14,7 +14,7 @@ use {
     },
     pinocchio_system::instructions::{Allocate, Assign, CreateAccount, Transfer},
     token_authority_handshake_interface::{
-        MAX_WINDOW, MIN_COOLING,
+        MAX_WINDOW,
         error::HandshakeError as Error,
         events::{EventContext, HandshakeEvent, Proposed},
         pda::HANDSHAKE_SEED,
@@ -85,26 +85,15 @@ pub fn process_propose(
         return Err(Error::InvalidWindow.into());
     }
     let (mode, receiver) = match receiver {
-        None => {
-            let earliest_execute = now
-                .checked_add(MIN_COOLING)
-                .ok_or(ProgramError::ArithmeticOverflow)?;
-            if not_before < earliest_execute {
-                return Err(Error::CoolingPeriodTooShort.into());
-            }
-            (MODE_RENOUNCE, Address::default())
-        }
+        None => (MODE_RENOUNCE, Address::default()),
         Some(receiver) => {
             if receiver == Address::default() || &receiver == current_authority.address() {
                 return Err(Error::InvalidReceiver.into());
             }
-            if not_before != 0 && not_before < now {
-                return Err(Error::InvalidWindow.into());
-            }
             (MODE_TRANSFER, receiver)
         }
     };
-    if not_before >= expires_at {
+    if (not_before != 0 && not_before < now) || not_before >= expires_at {
         return Err(Error::InvalidWindow.into());
     }
 
