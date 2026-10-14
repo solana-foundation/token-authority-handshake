@@ -29,4 +29,21 @@ impl accounts::Handshake {
         }
         Self::from_bytes(data)
     }
+
+    /// Decode a fetched record as `from_account` does, then require the mint,
+    /// interface and raw type the caller intends to act on. A genuine record
+    /// for another authority passes `from_account` but fails here.
+    pub fn from_expected_account(
+        owner: &solana_address::Address,
+        data: &[u8],
+        mint: &solana_address::Address,
+        interface: u8,
+        raw_type: u8,
+    ) -> Result<Self, std::io::Error> {
+        let record = Self::from_account(owner, data)?;
+        if &record.mint != mint || record.interface != interface || record.raw_type != raw_type {
+            return Err(std::io::ErrorKind::InvalidData.into());
+        }
+        Ok(record)
+    }
 }

@@ -94,6 +94,9 @@ it('distinguishes handshake errors from propagated System and Token errors', () 
         const ownError = new SolanaError(SOLANA_ERROR__INSTRUCTION_ERROR__CUSTOM, { index: 0, code: ownCode });
         expect(isTokenAuthorityHandshakeError(cpiError, transaction, handshakeCode)).toBe(false);
         expect(isTokenAuthorityHandshakeError(ownError, transaction, handshakeCode)).toBe(true);
+        // Without a code, the generated predicate matched any custom error at the instruction.
+        // @ts-expect-error The code is required.
+        expect(() => isTokenAuthorityHandshakeError(cpiError, transaction)).toThrow('error code is required');
     }
     expect(getTokenAuthorityHandshakeErrorMessage(TOKEN_AUTHORITY_HANDSHAKE_ERROR__PROPOSAL_EXISTS)).toBe(
         'Proposal already exists',

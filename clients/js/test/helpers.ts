@@ -69,8 +69,8 @@ export async function setup(tokenProgram: Address) {
 
 type Scenario = Awaited<ReturnType<typeof setup>>;
 
-export function propose(s: Scenario, overrides: Partial<ProposeInput> = {}) {
-    return getProposeInstruction({
+export function proposeInput(s: Scenario, overrides: Partial<ProposeInput> = {}): ProposeInput {
+    return {
         currentAuthority: s.holder,
         payer: s.client.payer,
         mint: s.mint,
@@ -82,7 +82,11 @@ export function propose(s: Scenario, overrides: Partial<ProposeInput> = {}) {
         notBefore: 0,
         expiresAt: s.client.svm.getClock().unixTimestamp + DAY,
         ...overrides,
-    });
+    };
+}
+
+export function propose(s: Scenario, overrides: Partial<ProposeInput> = {}) {
+    return getProposeInstruction(proposeInput(s, overrides));
 }
 
 export function executeInput(s: Scenario, createdSlot: bigint) {
