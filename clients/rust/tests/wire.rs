@@ -149,6 +149,24 @@ fn from_account_checks_owner_length_and_discriminator() {
 }
 
 #[test]
+fn from_expected_account_requires_the_intended_authority() {
+    let bytes = fixtures::bytes("handshake");
+    let record = Handshake::from_account(&ID, &bytes).unwrap();
+    let mint = record.mint;
+    assert_eq!(
+        Handshake::from_expected_account(&ID, &bytes, &mint, 0, 255).unwrap(),
+        record
+    );
+    // A genuine record for another mint, interface or raw type is rejected.
+    let other_mint = Address::new_from_array([0x99; 32]);
+    assert!(Handshake::from_expected_account(&ID, &bytes, &other_mint, 0, 255).is_err());
+    assert!(Handshake::from_expected_account(&ID, &bytes, &mint, 1, 255).is_err());
+    assert!(Handshake::from_expected_account(&ID, &bytes, &mint, 0, 0).is_err());
+    // The from_account checks still apply.
+    assert!(Handshake::from_expected_account(&Address::default(), &bytes, &mint, 0, 255).is_err());
+}
+
+#[test]
 fn max_window_matches_shared_contract() {
     let values = fixtures::values();
     assert_eq!(MAX_WINDOW, values["max_window"].as_i64().unwrap());

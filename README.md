@@ -79,14 +79,21 @@ errors are in the [instruction reference](docs/spec.md#6-instructions).
   token-account owner and close authority. Interfaces 1 and 2 update Token-2022
   metadata and group authority and require direct signers. Native multisig support
   depends on the authority and token implementation; the supported builds are
-  Token-2022 v11 and p-token. See [compatibility](docs/spec.md#4-forward-compatibility).
+  Token-2022 v11 and p-token. Native multisig members cannot exercise
+  ConfidentialTransferMint or PermissionedBurn, only move them on with `SetAuthority`.
+  See [compatibility](docs/spec.md#4-forward-compatibility).
 - **Proposal identity.** `created_slot` is not a unique nonce: closing and recreating
-  a proposal in the same slot can reuse an earlier approval against new terms.
+  a proposal in the same slot lets a retained Acknowledge, Execute or Decline for the
+  first proposal act on the second, including a different receiver or mode.
   Cancel has no slot binding and can close a later proposal with the same payer.
-  Integrations must account for these [accepted limits](docs/spec.md#5-authorization-model).
+  Discard retained authorizations once their proposal closes. Integrations must
+  account for these [accepted limits](docs/spec.md#5-authorization-model).
+- **Mint closure.** A record binds the mint address, not one mint instance. Before
+  closing a mint, cancel its open proposals (Cancel needs the open mint) and discard
+  retained Execute authorizations for it. Do not reuse a mint address for a new asset.
 - **Current state.** Checked readers validate the owner, size and discriminator.
-  Compare the fetched terms with the user's intent and read the current holder
-  of the exact interface/type before signing. A raw authority change can make an
+  Compare the fetched mint, interface, raw type and other terms with the user's
+  intent and read the current holder of the exact interface/type before signing. A raw authority change can make an
   open proposal stale; clearing the authority can leave Expire as its only exit.
 - **Events.** All six instructions emit self-CPI events. Use `decodeHandshakeEvent`
   on inner instruction data and require transaction `meta.err === null`.
@@ -97,15 +104,24 @@ errors are in the [instruction reference](docs/spec.md#6-instructions).
 The [TypeScript client](clients/js) provides generated Kit builders, PDA derivation,
 errors and event codecs, with handwritten checked readers and helpers. The
 [Rust client](clients/rust) exposes generated builders, `Handshake::from_account`
-for checked reads and the interface event types and decoder.
+for checked reads, `Handshake::from_expected_account` to also require the intended
+mint, interface and raw type, and the interface event types and decoder.
 
 For an existing, unacknowledged transfer whose terms you have verified, with
 `rpc`, `handshake` and the holder/receiver Kit signers available:
 
 ```ts
-import { fetchCheckedHandshake, getAcknowledgeAndExecuteInstructions } from '@hoodieshq/token-authority-handshake';
+import { fetchEncodedAccount } from '@solana/kit';
+import {
+    fetchCheckedHandshake,
+    getAcknowledgeAndExecuteInstructions,
+    getHandshakeReceiverWarning,
+} from '@hoodieshq/token-authority-handshake';
 
 const { data: record } = await fetchCheckedHandshake(rpc, handshake);
+const receiverAccount = await fetchEncodedAccount(rpc, record.receiver);
+const warning = getHandshakeReceiverWarning(record, receiverAccount);
+if (warning) console.warn(warning); // Also display in your confirmation UI before requesting signatures.
 const instructions = getAcknowledgeAndExecuteInstructions({
     handshake,
     mint: record.mint,
@@ -124,14 +140,27 @@ transfers and Renounce proposals use `getExecuteInstruction` directly.
 Use `bigint` for 64-bit slots and timestamps; decoded record fields already use it.
 
 `getAuthorityTypeName(record)` names the interface and raw type, retaining unknown
-values in a fallback label. `isHandshakeStale(record, { interface, rawType, authority })`
-compares the proposer with the current holder read from the mint (`null` if cleared)
+values in a fallback label. `requiresDirectSigner(record)` flags authorities that native
+multisig members cannot exercise. `getHandshakeReceiverWarning(record, receiverAccount)`
+also checks the receiver address, owner and size and returns a warning to display before
+signing, or `null`. A `null` result is not a transfer-validity check. Use this check before
+direct Execute calls for already acknowledged transfers too.
+`isHandshakeStale(record, { interface, rawType, authority })` compares the proposer with the current holder read from the mint (`null` if cleared)
 and rejects a mismatched interface/type. It does not check expiry.
 
 Use `fetchCheckedHandshake` or `decodeCheckedHandshake` for account reads; generated
 readers decode bytes without checking their owner, size or discriminator. The program
 and clients target the compiled program ID. Generated `programAddress` overrides do
 not retarget the binary; the Acknowledge/Execute helper rejects a different address.
+
+Generated instruction identifiers and parsers decode data only. They keep the supplied
+`programAddress`, accept trailing bytes and do not prove which program an instruction
+targets. Before trusting a parsed instruction, require `programAddress` to equal
+`TOKEN_AUTHORITY_HANDSHAKE_PROGRAM_ADDRESS`; the program itself rejects trailing bytes.
+
+Builders and PDA helpers reject an `interface` or `rawType` that is not an integer
+from 0 to 255. `isTokenAuthorityHandshakeError` requires the expected error code, so
+propagated System or Token errors at a handshake instruction do not match.
 
 ## Build and test
 
