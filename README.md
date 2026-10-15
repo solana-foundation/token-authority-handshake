@@ -111,9 +111,17 @@ For an existing, unacknowledged transfer whose terms you have verified, with
 `rpc`, `handshake` and the holder/receiver Kit signers available:
 
 ```ts
-import { fetchCheckedHandshake, getAcknowledgeAndExecuteInstructions } from '@hoodieshq/token-authority-handshake';
+import { fetchEncodedAccount } from '@solana/kit';
+import {
+    fetchCheckedHandshake,
+    getAcknowledgeAndExecuteInstructions,
+    getHandshakeReceiverWarning,
+} from '@hoodieshq/token-authority-handshake';
 
 const { data: record } = await fetchCheckedHandshake(rpc, handshake);
+const receiverAccount = await fetchEncodedAccount(rpc, record.receiver);
+const warning = getHandshakeReceiverWarning(record, receiverAccount);
+if (warning) console.warn(warning); // Also display in your confirmation UI before requesting signatures.
 const instructions = getAcknowledgeAndExecuteInstructions({
     handshake,
     mint: record.mint,
@@ -133,7 +141,10 @@ Use `bigint` for 64-bit slots and timestamps; decoded record fields already use 
 
 `getAuthorityTypeName(record)` names the interface and raw type, retaining unknown
 values in a fallback label. `requiresDirectSigner(record)` flags authorities that native
-multisig members cannot exercise; warn before a native multisig receives one.
+multisig members cannot exercise. `getHandshakeReceiverWarning(record, receiverAccount)`
+also checks the receiver address, owner and size and returns a warning to display before
+signing, or `null`. A `null` result is not a transfer-validity check. Use this check before
+direct Execute calls for already acknowledged transfers too.
 `isHandshakeStale(record, { interface, rawType, authority })` compares the proposer with the current holder read from the mint (`null` if cleared)
 and rejects a mismatched interface/type. It does not check expiry.
 
