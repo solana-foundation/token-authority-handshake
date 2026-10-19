@@ -1,5 +1,7 @@
 # Token Authority Handshake
 
+> :warning: Reference implementation only - not audited for mainnet use. Review and audit before deploying to production.
+
 An opt-in protocol for transferring and renouncing mint authorities on Solana.
 The current holder proposes a change, the receiver acknowledges it, and the
 holder executes it within an agreed window. Renouncement has no receiver and can
@@ -212,9 +214,10 @@ The shared checks also require `cargo-audit`, `cargo-spellcheck`, `cargo-hack` a
 ## Status and security
 
 Development program ID: `Hand3LGrqv2roffBHvNSN6KEoiM43PaoQtSgyZSPJn5X`.
-The planned release sequence is devnet, external audit, mainnet, then removal of
-the upgrade authority. This repository does not establish a completed external
-audit or an immutable production deployment. Deployment identity and audit
-ownership remain [open questions](docs/spec.md#11-open-questions).
+The program has been through a Cantina [Apex](https://www.cantina.security/apex)
+AI audit scan, not a full external audit, and should be audited before it is
+used in production. The recommended release sequence for a production deployment
+is devnet, external audit, mainnet, then removal of the upgrade authority. This
+repository does not establish an immutable production deployment.
 
 Report vulnerabilities through the [security policy](SECURITY.md).
