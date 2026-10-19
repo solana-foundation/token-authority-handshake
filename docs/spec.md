@@ -1,6 +1,6 @@
 # Token Authority Handshake: Program Specification
 
-Last updated: 2026-09-25.
+Last updated: 2026-10-19.
 
 ## 1. Purpose
 
@@ -10,7 +10,7 @@ The program turns Token-2022's one-step `SetAuthority` into a handshake: the cur
 
 The program records intent. A Transfer requires receiver acknowledgment and a final holder authorization; Renounce requires a final holder authorization and allows an optional execution delay. It never takes custody of an authority and never signs as one. It signs with PDAs only to create its record account and authenticate event self-CPIs. No pass-through execution, no roles, no configuration, no admin.
 
-The deployment plan is to make the program immutable after audit by removing its upgrade authority. Subsequent program versions would use a new program ID. Records are transient; no migration mechanism is defined.
+This is a reference implementation, not audited for mainnet use. A production deployment should be audited and then made immutable by removing its upgrade authority. Subsequent program versions would use a new program ID. Records are transient; no migration mechanism is defined.
 
 ## 3. Accounts
 
@@ -213,14 +213,13 @@ Instruction builders supply the two event accounts using compiled public-key def
 
 Pinocchio 0.11.2 `no_std`, an `interface` crate (wire types, `no_std`) and a `program` crate, Codama IDL generated from the interface crate, generated clients in `clients/js` (Kit) and `clients/rust`, Mollusk for program semantics, LiteSVM for transactional scenarios. Criteria: minimal binary and audit surface, generated clients.
 
-Deployment: devnet → audit → mainnet → burn upgrade authority.
+Production deployment of the reference implementation: devnet → audit → mainnet → burn upgrade authority.
 
 ## 11. Open questions
 
 Kept in sync with the proposal.
 
 1. Proposal lifetime. `MAX_WINDOW` (30 days) is a program constant. Two governance rounds on the holder side plus one on the receiver side fit in 30 days; if SF wants longer, change the constant before deploy.
-2. Program ID and audit. Whose program ID hosts the deployment and who runs the audit. Preference: a Solana Foundation program ID, immutable after audit.
 
 ## Appendix A. Instruction encoding
 
